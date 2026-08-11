@@ -1,10 +1,6 @@
 import type { Metadata } from "next";
 import { Space_Grotesk, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
-import RevealObserver from "@/components/RevealObserver";
-import SpotlightCards from "@/components/SpotlightCards";
 
 const display = Space_Grotesk({
   subsets: ["latin"],
@@ -92,11 +88,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
-        <Navbar />
-        <main>{children}</main>
-        <Footer />
-        <RevealObserver />
-        <SpotlightCards />
+        {children}
       </body>
     </html>
   );

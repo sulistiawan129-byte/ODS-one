@@ -1,6 +1,7 @@
 -- ============================================================
 -- ONE DIGITAL SOLUTION — Skema Database Supabase
 -- Jalankan file ini di Supabase Dashboard > SQL Editor > New query
+-- Aman dijalankan berkali-kali (semua perintah bersifat idempotent).
 -- ============================================================
 
 create extension if not exists "pgcrypto";
@@ -13,16 +14,24 @@ create table if not exists public.products (
   description text not null,
   price_from bigint not null default 0,
   price_label text not null,
+  image_url text,
   is_active boolean not null default true,
   created_at timestamptz not null default now()
 );
+alter table public.products add column if not exists image_url text;
 
 alter table public.products enable row level security;
 
--- Publik boleh membaca produk yang aktif saja
+drop policy if exists "Public can read active products" on public.products;
 create policy "Public can read active products"
   on public.products for select
   using (is_active = true);
+
+drop policy if exists "Authenticated can manage products" on public.products;
+create policy "Authenticated can manage products"
+  on public.products for all
+  using (auth.role() = 'authenticated')
+  with check (auth.role() = 'authenticated');
 
 -- ---------- ORDERS (Pemesanan) ----------
 create table if not exists public.orders (
@@ -41,11 +50,20 @@ create table if not exists public.orders (
 
 alter table public.orders enable row level security;
 
--- Publik (anon) boleh membuat pesanan, tapi TIDAK boleh membaca data pesanan.
--- Pembacaan hanya dilakukan lewat service role key di server (API route).
+drop policy if exists "Public can insert orders" on public.orders;
 create policy "Public can insert orders"
   on public.orders for insert
   with check (true);
+
+drop policy if exists "Authenticated can read orders" on public.orders;
+create policy "Authenticated can read orders"
+  on public.orders for select
+  using (auth.role() = 'authenticated');
+
+drop policy if exists "Authenticated can update orders" on public.orders;
+create policy "Authenticated can update orders"
+  on public.orders for update
+  using (auth.role() = 'authenticated');
 
 -- ---------- MESSAGES (Kontak) ----------
 create table if not exists public.messages (
@@ -59,9 +77,114 @@ create table if not exists public.messages (
 
 alter table public.messages enable row level security;
 
+drop policy if exists "Public can insert messages" on public.messages;
 create policy "Public can insert messages"
   on public.messages for insert
   with check (true);
+
+drop policy if exists "Authenticated can read messages" on public.messages;
+create policy "Authenticated can read messages"
+  on public.messages for select
+  using (auth.role() = 'authenticated');
+
+-- ---------- SETTINGS (Kontak & alamat situs, satu baris) ----------
+create table if not exists public.settings (
+  id text primary key default 'main',
+  site_name text not null default 'ONE DIGITAL SOLUTION',
+  whatsapp text not null default '6281234567890',
+  email text not null default 'hello@onedigitalsolution.id',
+  address text not null default 'Jakarta, Indonesia',
+  instagram text,
+  updated_at timestamptz not null default now()
+);
+insert into public.settings (id) values ('main') on conflict (id) do nothing;
+
+alter table public.settings enable row level security;
+
+drop policy if exists "Public can read settings" on public.settings;
+create policy "Public can read settings"
+  on public.settings for select
+  using (true);
+
+drop policy if exists "Authenticated can manage settings" on public.settings;
+create policy "Authenticated can manage settings"
+  on public.settings for all
+  using (auth.role() = 'authenticated')
+  with check (auth.role() = 'authenticated');
+
+-- ---------- SERVICES (Konten halaman Layanan) ----------
+create table if not exists public.services (
+  id text primary key,
+  tag text not null,
+  title text not null,
+  description text not null,
+  features jsonb not null default '[]'::jsonb,
+  testimonial_quote text,
+  testimonial_author text,
+  sort_order int not null default 0,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.services enable row level security;
+
+drop policy if exists "Public can read services" on public.services;
+create policy "Public can read services"
+  on public.services for select
+  using (true);
+
+drop policy if exists "Authenticated can manage services" on public.services;
+create policy "Authenticated can manage services"
+  on public.services for all
+  using (auth.role() = 'authenticated')
+  with check (auth.role() = 'authenticated');
+
+-- ---------- GALLERY (Foto halaman Galeri) ----------
+create table if not exists public.gallery (
+  id uuid primary key default gen_random_uuid(),
+  category text not null,
+  title text not null,
+  image_url text not null,
+  sort_order int not null default 0,
+  created_at timestamptz not null default now()
+);
+
+alter table public.gallery enable row level security;
+
+drop policy if exists "Public can read gallery" on public.gallery;
+create policy "Public can read gallery"
+  on public.gallery for select
+  using (true);
+
+drop policy if exists "Authenticated can manage gallery" on public.gallery;
+create policy "Authenticated can manage gallery"
+  on public.gallery for all
+  using (auth.role() = 'authenticated')
+  with check (auth.role() = 'authenticated');
+
+-- ---------- STORAGE (bucket untuk foto produk & galeri) ----------
+insert into storage.buckets (id, name, public)
+values ('media', 'media', true)
+on conflict (id) do nothing;
+
+drop policy if exists "Public read media" on storage.objects;
+create policy "Public read media"
+  on storage.objects for select
+  using (bucket_id = 'media');
+
+drop policy if exists "Authenticated upload media" on storage.objects;
+create policy "Authenticated upload media"
+  on storage.objects for insert
+  with check (bucket_id = 'media' and auth.role() = 'authenticated');
+
+drop policy if exists "Authenticated update media" on storage.objects;
+create policy "Authenticated update media"
+  on storage.objects for update
+  using (bucket_id = 'media' and auth.role() = 'authenticated');
+
+drop policy if exists "Authenticated delete media" on storage.objects;
+create policy "Authenticated delete media"
+  on storage.objects for delete
+  using (bucket_id = 'media' and auth.role() = 'authenticated');
 
 -- ---------- SEED DATA PRODUK ----------
 insert into public.products (id, category, name, description, price_from, price_label) values
@@ -75,4 +198,20 @@ insert into public.products (id, category, name, description, price_from, price_
   ('tugas-makalah','tugas','Bantuan Makalah & Laporan','Penyusunan makalah, laporan praktikum, dan tugas tertulis sesuai kaidah akademik dan format yang diminta.',35000,'Mulai Rp35.000'),
   ('tugas-presentasi','tugas','Presentasi & Slide Tugas','Slide presentasi tugas sekolah/kuliah yang rapi, mudah dipahami, dan enak dilihat saat presentasi.',30000,'Mulai Rp30.000'),
   ('tugas-akhir','tugas','Pendampingan Tugas Akhir/Skripsi','Bantuan pengetikan, format, dan penyusunan bab sesuai pedoman kampus untuk tugas akhir atau skripsi.',150000,'Mulai Rp150.000')
+on conflict (id) do nothing;
+
+-- ---------- SEED DATA LAYANAN ----------
+insert into public.services (id, tag, title, description, features, testimonial_quote, testimonial_author, sort_order) values
+  ('undangan','01 · UNDANGAN DIGITAL','Pernikahan, khitan, ulang tahun, dan acara lainnya.',
+   'Undangan digital yang bisa dibagikan lewat WhatsApp atau media sosial, lengkap dengan RSVP, galeri foto, hitung mundur, dan peta lokasi acara.',
+   '["Desain tema dapat disesuaikan dengan konsep acara","Fitur RSVP dan konfirmasi kehadiran otomatis","Bisa diakses tanpa install aplikasi tambahan","Revisi desain sebelum undangan final dikirim"]'::jsonb,
+   'Tamu-tamu jadi lebih mudah konfirmasi kehadiran lewat undangan digitalnya.','Nama Klien — Pengantin, Jakarta',0),
+  ('sistem','02 · SISTEM SEDERHANA','Sistem ringan untuk kebutuhan usaha sehari-hari.',
+   'Kasir, inventaris, hingga formulir pendaftaran online — dibangun sederhana dan mudah dipakai tanpa perlu pelatihan panjang.',
+   '["Antarmuka sederhana, mudah dipelajari tim Anda","Data tersimpan aman dan bisa diakses kapan saja","Laporan otomatis untuk membantu pengambilan keputusan","Pendampingan penggunaan setelah sistem selesai"]'::jsonb,
+   'Pencatatan stok toko kami jadi jauh lebih rapi sejak pakai sistemnya.','Nama Klien — Pemilik Toko, Bandung',1),
+  ('tugas','03 · TUGAS SEKOLAH & KULIAH','Makalah, laporan, slide, hingga tugas akhir.',
+   'Dikerjakan sesuai instruksi dosen/guru dan format yang diminta, dengan target waktu yang jelas sejak awal.',
+   '["Format mengikuti pedoman sekolah/kampus masing-masing","Konsultasi topik dan outline sebelum dikerjakan","Revisi jika ada bagian yang perlu disesuaikan","Kerahasiaan data dan tugas Anda terjaga"]'::jsonb,
+   'Laporan praktikum selesai rapi dan tepat waktu, sangat membantu di tengah deadline.','Nama Klien — Mahasiswa, Yogyakarta',2)
 on conflict (id) do nothing;

@@ -5,6 +5,7 @@ export type Product = {
   description: string;
   price_from: number;
   price_label: string;
+  image_url?: string | null;
   is_active?: boolean;
 };
 

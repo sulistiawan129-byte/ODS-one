@@ -1,6 +1,8 @@
 import Link from "next/link";
+import type { SiteSettings } from "@/lib/settings";
+import { fallbackSettings } from "@/lib/settings";
 
-export default function Footer() {
+export default function Footer({ settings = fallbackSettings }: { settings?: SiteSettings }) {
   return (
     <footer className="relative overflow-hidden border-t border-border pt-24 pb-8">
       <div
@@ -47,15 +49,15 @@ export default function Footer() {
           <div>
             <h4 className="mb-4 text-xs tracking-wider text-text-dimmer">KONTAK</h4>
             <ul className="space-y-2.5 text-sm text-text-dim">
-              <li>hello@onedigitalsolution.id</li>
-              <li>+62 812-3456-7890</li>
-              <li>Jakarta, Indonesia</li>
+              <li>{settings.email}</li>
+              <li>+{settings.whatsapp}</li>
+              <li>{settings.address}</li>
             </ul>
           </div>
         </div>
 
         <div className="mt-14 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6 text-[13px] text-text-dimmer">
-          <span>© {new Date().getFullYear()} ONE DIGITAL SOLUTION. Seluruh hak cipta dilindungi.</span>
+          <span>© {new Date().getFullYear()} {settings.site_name}. Seluruh hak cipta dilindungi.</span>
           <a
             href="#top"
             className="flex h-9 w-9 items-center justify-center rounded-full border border-border-hi transition-transform hover:-translate-y-1 hover:border-gold"

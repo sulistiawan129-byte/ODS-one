@@ -7,32 +7,47 @@ otomatis via **Gmail**, siap deploy ke **Vercel** lewat **GitHub**.
 
 ## Fitur
 
-- 6 halaman: Beranda, Produk, Layanan, Galeri, Form Pemesanan, Kontak
+- 6 halaman publik: Beranda, Produk, Layanan, Galeri, Form Pemesanan, Kontak
+- **Admin Dashboard** di `/admin` — login, lalu kelola Produk, Layanan,
+  Galeri (upload foto), Pesanan masuk, Pesan Kontak, dan Pengaturan
+  (nama situs, WhatsApp, email, alamat) — semua tersinkron langsung ke
+  website tanpa perlu ubah kode atau deploy ulang
+- Upload foto sudah proper: validasi tipe & ukuran file, **kompresi +
+  resize otomatis di browser** sebelum diunggah, foto lama otomatis
+  terhapus saat diganti/dihapus, dan ditampilkan lewat `next/image` di
+  halaman publik (lazy-load, ukuran teroptimasi — bagus untuk SEO)
 - Desain futuristik: efek spotlight, rotating text, animasi scroll, counter
 - Form Pemesanan & Kontak tersimpan otomatis ke Supabase
-- Notifikasi email otomatis ke admin + email konfirmasi ke pelanggan
+- Notifikasi email otomatis lewat Gmail ke admin + email konfirmasi ke pelanggan
 - SEO aktif: metadata per halaman, Open Graph, JSON-LD (Organization &
   FAQPage), `sitemap.xml`, `robots.txt`, canonical URL
-- Data produk bisa diedit langsung dari Supabase tanpa ubah kode
 
 ## Struktur Folder
 
 ```
 app/
-  layout.tsx        -> layout utama + SEO global
-  page.tsx           -> Landing Page
-  produk/page.tsx     -> Produk & harga (ambil data dari Supabase)
-  layanan/page.tsx    -> Detail layanan + FAQ
-  galeri/page.tsx     -> Galeri hasil kerja
-  pemesanan/          -> Form pemesanan (page + OrderForm)
-  kontak/             -> Form kontak (page + ContactForm)
-  api/pemesanan/      -> API insert pesanan + kirim email
-  api/kontak/         -> API insert pesan + kirim email
+  layout.tsx           -> layout root (font, SEO global) — tanpa navbar/footer
+  (site)/               -> halaman publik (URL tetap /, /produk, dst — nama
+                            folder dalam kurung tidak muncul di URL)
+    layout.tsx           -> bawa Navbar, Footer, ambil data settings
+    page.tsx              -> Landing Page
+    produk/, layanan/, galeri/, pemesanan/, kontak/
+  admin/                -> Admin Dashboard
+    login/page.tsx        -> halaman login
+    (dashboard)/           -> halaman setelah login (pakai sidebar)
+      layout.tsx            -> sidebar admin + tombol keluar
+      page.tsx               -> ringkasan/dashboard
+      produk/, layanan/, galeri/, pesanan/, pesan/, pengaturan/
+  api/pemesanan/, api/kontak/   -> API insert data + kirim email
   sitemap.ts, robots.ts
-components/          -> Navbar, Footer, RotatingWord, Counter, dll.
-lib/                 -> supabaseClient (publik), supabaseAdmin (server saja), email.ts
-supabase/schema.sql  -> Skema database siap pakai
+middleware.ts          -> melindungi /admin, wajib login
+components/            -> Navbar, Footer, RotatingWord, Counter, dll.
+components/admin/      -> ImageUploader (upload ke Supabase Storage)
+lib/                   -> supabaseClient (publik), supabaseAdmin (server),
+                           supabaseBrowser & supabaseServer (auth admin), email.ts
+supabase/schema.sql    -> Skema database + Storage bucket, siap pakai
 ```
+
 
 ## 1. Setup Supabase
 
@@ -46,7 +61,21 @@ supabase/schema.sql  -> Skema database siap pakai
    - `service_role key` → `SUPABASE_SERVICE_ROLE_KEY` (⚠️ rahasia, jangan
      pernah dipakai di kode client/browser)
 
-## 2. Setup Email (Gmail)
+## 2. Buat Akun Admin (untuk login ke /admin)
+
+1. Di Supabase Dashboard → **Authentication → Users → Add user**.
+2. Isi email & password yang akan Anda pakai login ke Admin Dashboard →
+   centang **Auto Confirm User** → Create user.
+3. Itu saja — siapa pun yang bisa login dengan akun ini otomatis punya
+   akses penuh ke `/admin` (tambah/ubah/hapus produk, layanan, galeri,
+   lihat pesanan & pesan, ubah pengaturan).
+4. Mau tambah admin lain? Ulangi langkah 1-2 dengan email berbeda.
+
+> Storage bucket bernama **media** (tempat foto produk & galeri disimpan)
+> otomatis dibuat saat Anda menjalankan `supabase/schema.sql` di langkah
+> sebelumnya — tidak perlu setup manual tambahan.
+
+## 3. Setup Email (Gmail)
 
 Website ini mengirim email lewat akun **Gmail** biasa (gratis, tidak perlu
 daftar layanan pihak ketiga), menggunakan **App Password** — kode 16 huruf
@@ -74,7 +103,7 @@ khusus untuk aplikasi, bukan password akun Gmail Anda.
 > volumenya sangat besar, tinggal ganti isi `lib/email.ts` ke layanan
 > email khusus (Resend, SendGrid, dll) tanpa mengubah bagian lain.
 
-## 3. Jalankan di Komputer Lokal
+## 4. Jalankan di Komputer Lokal
 
 ```bash
 npm install
@@ -82,9 +111,10 @@ cp .env.example .env.local   # lalu isi semua variabelnya
 npm run dev
 ```
 
-Buka [http://localhost:3000](http://localhost:3000).
+Buka [http://localhost:3000](http://localhost:3000) untuk situs publik, dan
+[http://localhost:3000/admin](http://localhost:3000/admin) untuk Admin Dashboard.
 
-## 4. Push ke GitHub
+## 5. Push ke GitHub
 
 ```bash
 git init
@@ -95,19 +125,20 @@ git remote add origin https://github.com/USERNAME/one-digital-solution.git
 git push -u origin main
 ```
 
-## 5. Deploy ke Vercel
+## 6. Deploy ke Vercel
 
 1. Buka [vercel.com](https://vercel.com) → **Add New Project** → Import
    repository GitHub Anda.
 2. Saat konfigurasi, buka bagian **Environment Variables** dan isi semua
    variabel dari `.env.example` (nilai asli, bukan contoh).
 3. Klik **Deploy**. Vercel otomatis mendeteksi Next.js.
-4. Setelah selesai, situs Anda live di `https://nama-project.vercel.app`.
+4. Setelah selesai, situs Anda live di `https://nama-project.vercel.app`,
+   dan Admin Dashboard di `https://nama-project.vercel.app/admin`.
 5. Perbarui `NEXT_PUBLIC_SITE_URL` di Environment Variables Vercel sesuai
    domain final Anda (termasuk jika nanti pakai domain sendiri), lalu
    **Redeploy** agar sitemap & SEO memakai URL yang benar.
 
-## 6. Setelah Live — Checklist SEO
+## 7. Setelah Live — Checklist SEO
 
 - Daftarkan situs ke [Google Search Console](https://search.google.com/search-console),
   verifikasi kepemilikan, lalu submit `https://domain-anda.com/sitemap.xml`.
@@ -115,28 +146,31 @@ git push -u origin main
   (sudah otomatis dari `metadata` di setiap `page.tsx`).
 - Tambahkan situs ke Google Business Profile agar makin mudah ditemukan
   untuk pencarian lokal ("jasa undangan digital Jakarta", dsb).
-- Ganti gambar placeholder di halaman Galeri dengan foto/screenshot hasil
-  kerja asli — gambar nyata membantu SEO dan kepercayaan calon klien.
+- Upload foto asli lewat Admin Dashboard → Galeri — gambar nyata membantu
+  SEO dan kepercayaan calon klien, menggantikan placeholder bawaan.
 
-## 7. Mengubah Data Produk & Harga
+## 8. Cara Pakai Admin Dashboard
 
-Tidak perlu edit kode. Buka **Supabase → Table Editor → products**, lalu
-tambah/ubah baris data. Halaman `/produk` otomatis menampilkan data
-terbaru setiap kali di-build ulang (Vercel akan build ulang otomatis
-setiap kali Anda push ke GitHub; untuk update instan tanpa push, aktifkan
-`export const revalidate = 60` di `app/produk/page.tsx` jika ingin data
-di-refresh berkala tanpa deploy ulang).
+Buka `/admin`, login pakai akun yang dibuat di langkah 2. Menu yang tersedia:
 
-## 8. Mengubah Nomor WhatsApp / Kontak
+| Menu | Fungsi |
+|---|---|
+| **Dashboard** | Ringkasan jumlah pesanan baru, total pesanan, pesan kontak, produk aktif |
+| **Produk** | Tambah/ubah/hapus produk & harga, termasuk upload foto produk |
+| **Layanan** | Ubah judul, deskripsi, poin fitur, dan testimoni di halaman /layanan |
+| **Galeri** | Upload/hapus foto hasil kerja yang tampil di halaman /galeri |
+| **Pesanan** | Lihat detail tiap pesanan masuk, ubah status (baru/diproses/selesai/batal), chat langsung ke WhatsApp klien |
+| **Pesan Kontak** | Lihat pesan dari form /kontak, balas via email |
+| **Pengaturan** | Ubah nama situs, WhatsApp, email, dan alamat — otomatis update di Navbar, Footer, dan halaman Kontak |
 
-Cari dan ganti `6281234567890`, `hello@onedigitalsolution.id`, dan alamat
-di file: `components/Navbar.tsx`, `components/Footer.tsx`,
-`app/page.tsx`, `app/kontak/page.tsx`.
+Semua perubahan **langsung tampil di website** tanpa perlu push ke GitHub
+atau deploy ulang — karena datanya diambil langsung dari Supabase setiap
+kali halaman dibuka.
 
 ## Teknologi
 
 - [Next.js 14](https://nextjs.org/) (App Router, TypeScript)
 - [Tailwind CSS](https://tailwindcss.com/)
-- [Supabase](https://supabase.com/) (PostgreSQL + RLS)
+- [Supabase](https://supabase.com/) (PostgreSQL + RLS + Storage + Auth via `@supabase/ssr`)
 - [Nodemailer](https://nodemailer.com/) + Gmail App Password (email transaksional)
 - [Vercel](https://vercel.com/) (hosting & deployment)
