@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { supabase } from "@/lib/supabaseClient";
 
+// Selalu ambil data terbaru dari Supabase setiap halaman dibuka.
+export const revalidate = 0;
+
 export const metadata: Metadata = {
   title: "Galeri",
   description:

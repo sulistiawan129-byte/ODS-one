@@ -4,6 +4,11 @@ import Image from "next/image";
 import { supabase } from "@/lib/supabaseClient";
 import { fallbackProducts, type Product } from "@/lib/products";
 
+// Selalu ambil data terbaru dari Supabase setiap halaman dibuka — jangan
+// pakai versi yang di-cache saat build, supaya perubahan dari Admin
+// Dashboard langsung tampil tanpa perlu deploy ulang.
+export const revalidate = 0;
+
 export const metadata: Metadata = {
   title: "Produk & Daftar Harga",
   description:

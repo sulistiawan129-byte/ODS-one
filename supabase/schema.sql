@@ -215,3 +215,28 @@ insert into public.services (id, tag, title, description, features, testimonial_
    '["Format mengikuti pedoman sekolah/kampus masing-masing","Konsultasi topik dan outline sebelum dikerjakan","Revisi jika ada bagian yang perlu disesuaikan","Kerahasiaan data dan tugas Anda terjaga"]'::jsonb,
    'Laporan praktikum selesai rapi dan tepat waktu, sangat membantu di tengah deadline.','Nama Klien — Mahasiswa, Yogyakarta',2)
 on conflict (id) do nothing;
+
+-- ============================================================
+-- HAK AKSES DASAR (GRANT)
+-- Row Level Security di atas menentukan BARIS mana yang boleh diakses,
+-- tapi role tetap butuh izin dasar ke tabelnya dulu. Baris-baris di bawah
+-- ini memastikan izin dasar tersebut selalu ada — aman dijalankan
+-- berkali-kali, dan wajib ada supaya Admin Dashboard (role "authenticated")
+-- tidak kena error "permission denied for table ...".
+-- ============================================================
+
+grant usage on schema public to anon, authenticated;
+
+grant select on public.products, public.settings, public.services, public.gallery
+  to anon;
+
+grant insert on public.orders, public.messages
+  to anon;
+
+grant select, insert, update, delete
+  on public.products, public.orders, public.messages, public.settings, public.services, public.gallery
+  to authenticated;
+
+grant usage on schema storage to anon, authenticated;
+grant select on storage.objects to anon, authenticated;
+grant insert, update, delete on storage.objects to authenticated;

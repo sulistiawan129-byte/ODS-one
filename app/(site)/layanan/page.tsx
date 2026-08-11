@@ -3,6 +3,9 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabaseClient";
 import { fallbackServices, faqs, type ServiceItem } from "@/lib/servicesData";
 
+// Selalu ambil data terbaru dari Supabase setiap halaman dibuka.
+export const revalidate = 0;
+
 export const metadata: Metadata = {
   title: "Layanan",
   description:

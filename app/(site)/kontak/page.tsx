@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import ContactForm from "./ContactForm";
 import { getSettings, waLink } from "@/lib/settings";
 
+// Selalu ambil data terbaru dari Supabase setiap halaman dibuka.
+export const revalidate = 0;
+
 export const metadata: Metadata = {
   title: "Kontak",
   description:
