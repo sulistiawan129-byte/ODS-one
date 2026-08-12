@@ -1,48 +1,172 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
+import QRCode from "qrcode";
 import { supabase } from "@/lib/supabaseClient";
 import type { Invitation, InvitationRsvp } from "@/lib/invitations";
 import { formatTanggalIndonesia } from "@/lib/invitations";
 
-const ORNAMENT = "/themes/javanese-elegant/ornaments";
-
-function Divider({ color }: { color: string }) {
+// ============================================================
+// CSS di-scope ke class ".jv" (bukan :root/body/*) supaya tidak bocor ke
+// halaman lain di situs. Palet warna dasar tetap (gold/dark premium),
+// hanya --gold utama yang mengikuti accent_color dari data undangan.
+// ============================================================
+function ThemeStyles({ accent }: { accent: string }) {
   return (
-    <div className="mx-auto my-8 w-56" style={{ color }}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`${ORNAMENT}/divider.svg`} alt="" className="w-full" style={{ filter: "none" }} />
-    </div>
+    <style>{`
+.jv{
+  --bg:#050504; --gold:${accent}; --gold2:#f1d9a4; --gold3:#8a6f3c;
+  --text:#f3ead6; --muted:#b9ab8a; --line:rgba(205,164,94,.24);
+  --shadow:0 24px 70px rgba(0,0,0,.55);
+  margin:0;background:radial-gradient(circle at 16% 6%,rgba(205,164,94,.09),transparent 26%),radial-gradient(circle at 84% 18%,rgba(205,164,94,.06),transparent 26%),var(--bg);
+  color:var(--text); font-family:var(--font-sans-inv),ui-sans-serif,sans-serif; -webkit-font-smoothing:antialiased;
+  position:relative; min-height:100vh; overflow-x:hidden;
+}
+.jv *{box-sizing:border-box}
+.jv button,.jv input,.jv textarea{font:inherit}
+.jv button{cursor:pointer}
+.jv button:focus-visible,.jv input:focus-visible,.jv textarea:focus-visible,.jv a:focus-visible{outline:2px solid var(--gold2); outline-offset:2px;}
+.jv img{display:block;width:100%;height:100%;object-fit:cover}
+.jv a{text-decoration:none;color:inherit}
+.jv-shell{width:min(460px,100%);margin:0 auto;background:#070605;box-shadow:0 0 90px rgba(0,0,0,.55);overflow:hidden;position:relative}
+.jv-progress{position:fixed;top:0;left:0;height:2px;background:linear-gradient(90deg,var(--gold3),var(--gold2));z-index:200;width:0%;transition:width .1s linear}
+.jv-cover{position:fixed;inset:0;z-index:250;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px;background:radial-gradient(circle at 50% 30%,rgba(205,164,94,.14),transparent 40%),linear-gradient(160deg,#0b0a07,#141009 55%,#070605);transition:opacity .7s ease, transform .7s ease, visibility .7s ease;}
+.jv-cover.jv-hide{opacity:0;transform:translateY(-24px);visibility:hidden;pointer-events:none}
+.jv-cover .jv-frame{border:1px solid var(--line);border-radius:26px;padding:42px 28px;max-width:350px;background:radial-gradient(circle at 50% 0%,rgba(205,164,94,.07),transparent 60%),rgba(255,255,255,.015)}
+.jv-kicker{text-align:center;text-transform:uppercase;letter-spacing:.2em;font-size:12.5px;color:#e0c07f;font-weight:600;font-family:var(--font-label),serif}
+.jv-to-label{font-size:12.5px;color:var(--muted);margin-top:20px;font-family:var(--font-label),serif;letter-spacing:.1em;text-transform:uppercase}
+.jv-to-name{font-family:var(--font-display),serif;font-size:21px;color:#fff0ca;margin-top:8px}
+.jv-seal{width:92px;height:92px;border-radius:50%;margin:26px auto 6px;position:relative;cursor:pointer;background:radial-gradient(circle at 35% 30%,#e9c583,#a4711f 60%,#5c3d13);box-shadow:0 10px 26px rgba(0,0,0,.5), inset 0 2px 6px rgba(255,255,255,.25);display:grid;place-items:center;transition:transform .25s ease;border:1px solid rgba(0,0,0,.35);}
+.jv-seal:hover{transform:scale(1.04)}
+.jv-seal span{font:italic 28px var(--font-serif-alt),serif;color:#2a1a06;text-shadow:0 1px 0 rgba(255,255,255,.25)}
+.jv-seal.jv-crack{animation:jvcrack .55s ease forwards}
+@keyframes jvcrack{0%{transform:scale(1)}35%{transform:scale(1.14) rotate(-4deg)}60%{transform:scale(.92) rotate(3deg)}100%{transform:scale(2.6);opacity:0}}
+.jv-tap-hint{font-size:12px;letter-spacing:.12em;color:var(--muted);margin-top:16px;text-transform:uppercase;font-family:var(--font-serif-alt),serif;font-weight:600}
+.jv-section{position:relative;padding:74px 22px 84px;border-bottom:1px solid rgba(205,164,94,.08);overflow:hidden;background-image:repeating-linear-gradient(135deg,rgba(205,164,94,.02) 0px,rgba(205,164,94,.02) 1px,transparent 1px,transparent 46px)}
+.jv-section.jv-full{min-height:88vh;display:flex;flex-direction:column;justify-content:center}
+.jv-title{text-align:center}
+.jv-title h2{margin:10px 0 0;font:600 34px/1.15 var(--font-display),serif;color:var(--gold2)}
+.jv-script{font-family:var(--font-script),cursive;font-weight:400;color:var(--gold2)}
+.jv-ornament{width:190px;height:24px;margin:20px auto;background-repeat:no-repeat;background-position:center;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='190' height='24' viewBox='0 0 190 24'><line x1='0' y1='12' x2='72' y2='12' stroke='%23cda45e' stroke-width='1' opacity='0.55'/><line x1='118' y1='12' x2='190' y2='12' stroke='%23cda45e' stroke-width='1' opacity='0.55'/><path d='M83 12 C87 4 95 4 95 12 C95 4 103 4 107 12 C103 20 95 20 95 12 C95 20 87 20 83 12 Z' fill='%23cda45e' opacity='0.85'/><circle cx='95' cy='12' r='1.6' fill='%23050403'/></svg>")}
+.jv-copy{color:#dcceac;font-size:16px;line-height:1.85;text-align:center;font-family:var(--font-serif-alt),serif;font-weight:500}
+.jv-reveal{opacity:0;transform:translateY(24px);transition:.8s cubic-bezier(.2,.7,.2,1)}
+.jv-reveal.jv-visible{opacity:1;transform:none}
+.jv-frame-corners{position:relative}
+.jv-frame-corners::before,.jv-frame-corners::after{content:'';position:absolute;width:26px;height:26px;background-repeat:no-repeat;opacity:.85;pointer-events:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'><path d='M1 25 C1 12 8 3 24 1' stroke='%23cda45e' stroke-width='1' fill='none' opacity='0.65'/><circle cx='24' cy='1' r='1.8' fill='%23cda45e' opacity='0.75'/></svg>")}
+.jv-frame-corners::before{top:8px;left:8px}
+.jv-frame-corners::after{bottom:8px;right:8px;transform:rotate(180deg)}
+.jv-hero{position:relative;text-align:center;overflow:hidden}
+.jv-hero-bg{position:absolute;inset:0;z-index:0}
+.jv-hero-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,4,3,.35),rgba(5,4,3,.92) 78%,#050403),radial-gradient(circle at 50% 26%,rgba(205,164,94,.12),transparent 40%);}
+.jv-hero>*:not(.jv-hero-bg){position:relative;z-index:1}
+.jv-eyebrow{font-family:var(--font-label),serif;font-size:12.5px;letter-spacing:.28em;color:#e9d4a4;text-transform:uppercase}
+.jv-h1{margin:16px 0 0;font:500 56px/1.05 var(--font-script),cursive;color:var(--gold2);text-shadow:0 0 24px rgba(205,164,94,.25)}
+.jv-h1 .jv-amp{display:block;font-size:22px;margin:8px 0;color:#d3ad5c;font-family:var(--font-display),serif;font-style:italic}
+.jv-date{margin:20px 0 0;color:#efd799;letter-spacing:.14em;font-size:14px;font-family:var(--font-serif-alt),serif;font-weight:600}
+.jv-countdown{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:22px 0}
+.jv-count{padding:12px 4px;border:1px solid var(--line);border-radius:10px;text-align:center;background:rgba(11,9,7,.55)}
+.jv-count strong{display:block;color:var(--gold2);font:600 22px var(--font-display),serif}
+.jv-count span{font-size:10px;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;font-family:var(--font-serif-alt),serif;font-weight:600}
+.jv-invitee{margin-top:6px;padding:16px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.02)}
+.jv-invitee small{color:var(--muted);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;font-family:var(--font-label),serif}
+.jv-invitee b{display:block;margin-top:7px;color:#fff0ca;font-family:var(--font-display),serif;font-weight:500;font-size:16px}
+.jv-btn-gold,.jv-btn-ghost{width:100%;height:50px;border-radius:13px;border:1px solid var(--gold3);font-weight:600;letter-spacing:.03em;transition:.2s ease;font-size:14.5px}
+.jv-btn-gold{background:linear-gradient(135deg,#a47129,#f0c86f 48%,#a56e22);color:#211607;box-shadow:0 12px 26px rgba(205,164,94,.16)}
+.jv-btn-gold:hover{transform:translateY(-1px)}
+.jv-btn-ghost{background:#0c0a07;color:#ecd79e}
+.jv-scroll{margin-top:20px;color:var(--gold2);font-size:19px;animation:jvbob 1.8s infinite}
+@keyframes jvbob{50%{transform:translateY(7px)}}
+.jv-couple-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:24px}
+.jv-person{padding:18px 12px 20px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,rgba(205,164,94,.06),rgba(255,255,255,.01));text-align:center}
+.jv-avatar{width:100px;height:100px;border-radius:50%;overflow:hidden;margin:0 auto 12px;border:1px solid var(--gold3);position:relative;background:#161310}
+.jv-person h3{margin:4px 0;color:#e4bd69;font-family:var(--font-display),serif;font-weight:500;font-size:16.5px}
+.jv-person p{font-size:13.5px;color:#c2b291;line-height:1.6;margin:0;font-family:var(--font-serif-alt),serif;font-weight:500}
+.jv-timeline{position:relative;margin-top:26px}
+.jv-timeline::before{content:"";position:absolute;left:18px;top:0;bottom:0;width:1px;background:linear-gradient(var(--gold3),transparent)}
+.jv-story{position:relative;padding:0 0 26px 54px}
+.jv-story .jv-dot{position:absolute;left:9px;top:2px;width:19px;height:19px;border-radius:50%;background:#0b0906;border:1px solid var(--gold)}
+.jv-story h4{margin:0;color:#e7c36e;font-family:var(--font-display),serif;font-weight:500;font-size:15.5px}
+.jv-story p{margin:8px 0 0;color:#c2b291;font-size:14px;line-height:1.7;font-family:var(--font-serif-alt),serif;font-weight:500}
+.jv-gallery{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:150px;gap:9px;margin-top:22px}
+.jv-photo{border-radius:16px;overflow:hidden;border:1px solid var(--line);position:relative;cursor:pointer}
+.jv-photo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(0,0,0,.75))}
+.jv-photo.jv-big{grid-column:span 2;grid-row:span 2;height:309px}
+.jv-photo.jv-tall{grid-row:span 2;height:309px}
+.jv-lightbox{position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:290;display:none;align-items:center;justify-content:center;padding:22px}
+.jv-lightbox.jv-show{display:flex}
+.jv-lightbox-card{width:min(400px,100%);border-radius:20px;overflow:hidden;border:1px solid var(--gold3);position:relative;box-shadow:var(--shadow);background:#0c0a08}
+.jv-lb-img-wrap{position:relative;width:100%;height:60vh;background:#0c0a08}
+.jv-closebox{position:absolute;top:12px;right:12px;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:rgba(10,9,7,.8);color:var(--gold2);z-index:2}
+.jv-lb-nav{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:rgba(10,9,7,.7);color:var(--gold2);z-index:2}
+.jv-lb-prev{left:8px}.jv-lb-next{right:8px}
+.jv-event-card{margin-top:16px;padding:22px 20px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,rgba(205,164,94,.06),rgba(255,255,255,.01))}
+.jv-event-card h3{text-align:center;color:#e4bd68;letter-spacing:.12em;font-size:14.5px;font-family:var(--font-label),serif;font-weight:600}
+.jv-event-card p{text-align:center;color:#d6c7a3;font-size:14.5px;line-height:1.75;margin:5px 0;font-family:var(--font-serif-alt),serif;font-weight:500}
+.jv-icon{width:52px;height:52px;border-radius:50%;border:1px solid var(--gold3);display:grid;place-items:center;margin:0 auto 12px;color:var(--gold2);font-size:20px}
+.jv-map-wrap{margin-top:18px;border-radius:20px;border:1px solid var(--line);overflow:hidden;height:220px;position:relative;filter:grayscale(.25) sepia(.18) contrast(1.03)}
+.jv-map-wrap iframe{width:100%;height:100%;border:0;display:block}
+.jv-btn-row{display:flex;gap:10px;margin-top:14px}
+.jv-wish{border:1px solid var(--line);border-radius:14px;padding:15px 16px;margin-top:10px;background:rgba(255,255,255,.015)}
+.jv-wish b{color:#f0dda9;font-family:var(--font-display),serif;font-weight:500;font-size:14px}
+.jv-wish p{margin:6px 0 0;color:#c8b992;font-size:14px;line-height:1.65;font-family:var(--font-serif-alt),serif;font-weight:500}
+.jv-choice-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:20px}
+.jv-choice{height:48px;border-radius:13px;border:1px solid var(--line);background:#0c0a08;color:#dfc994;font-weight:600;font-size:12.5px}
+.jv-choice.jv-active{background:linear-gradient(135deg,#a47129,#efc66e);color:#211607}
+.jv-field{margin-top:16px}
+.jv-field label{display:block;margin-bottom:8px;font-size:11.5px;color:#c6b78f;letter-spacing:.08em;text-transform:uppercase;font-family:var(--font-label),serif}
+.jv-field input,.jv-field textarea{width:100%;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:#080705;color:#fff0ca;outline:none;font-size:15px}
+.jv-field input{height:48px}
+.jv-field textarea{padding:13px 14px;min-height:74px;resize:none}
+.jv-counter{display:flex;justify-content:center;align-items:center;gap:24px;margin:18px 0}
+.jv-counter button{width:42px;height:42px;border-radius:50%;border:1px solid var(--gold3);background:#0b0906;color:var(--gold2);font-size:20px}
+.jv-counter strong{font-size:26px;color:var(--gold2);font-family:var(--font-display),serif}
+.jv-success,.jv-pass{margin-top:18px;padding:24px 20px;border:1px solid var(--line);border-radius:18px;text-align:center;background:linear-gradient(180deg,rgba(205,164,94,.07),rgba(255,255,255,.01))}
+.jv-hidden{display:none!important}
+.jv-code{font-size:34px;letter-spacing:.14em;color:var(--gold2);font-weight:700;margin:10px 0;font-family:var(--font-display),serif}
+.jv-qr{width:150px;height:150px;margin:10px auto 14px;padding:9px;background:#f5ebd9;border-radius:8px}
+.jv-closing{text-align:center;background:radial-gradient(circle at 50% 72%,rgba(205,164,94,.16),transparent 32%),radial-gradient(circle at 15% 15%,rgba(205,164,94,.06),transparent 30%),#090806}
+.jv-bouquet{font-size:48px;margin-bottom:14px;filter:sepia(.5) saturate(.6)}
+.jv-bottom-nav{position:fixed;z-index:60;left:50%;bottom:0;transform:translateX(-50%);width:min(460px,100%);display:grid;background:rgba(7,7,6,.95);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+.jv-bottom-nav a{padding:12px 2px 13px;text-align:center;color:#c2b28c;font-size:11px;transition:.2s;font-family:var(--font-serif-alt),serif;font-weight:600;letter-spacing:.02em}
+.jv-bottom-nav a.jv-active{color:var(--gold2)}
+.jv-bottom-nav span{display:block;font-size:19px;margin-bottom:3px}
+.jv-music{position:fixed;z-index:210;top:14px;right:max(14px,calc((100vw - 460px)/2 + 14px));width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:rgba(8,8,7,.86);color:var(--gold2);box-shadow:var(--shadow);font-size:16px}
+.jv-music.jv-playing{animation:jvspin 4.2s linear infinite}
+@keyframes jvspin{to{transform:rotate(360deg)}}
+.jv-toast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);z-index:220;display:none;padding:11px 18px;border-radius:999px;background:#17130d;border:1px solid var(--gold3);color:#f0d392;font-size:13px;box-shadow:var(--shadow);font-family:var(--font-serif-alt),serif;font-weight:600}
+.jv-toast.jv-show{display:block}
+.jv-footnote{text-align:center;font-size:12px;color:#8f8467;padding:20px 24px 106px;font-family:var(--font-serif-alt),serif;font-style:italic;line-height:1.7}
+`}</style>
   );
 }
 
-function CornerFlourish({ color, className }: { color: string; className: string }) {
-  return (
-    <div className={className} style={{ color }} aria-hidden>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`${ORNAMENT}/corner-flourish.svg`} alt="" className="h-24 w-24 sm:h-32 sm:w-32" />
-    </div>
-  );
+function useReveal(deps: any[]) {
+  useEffect(() => {
+    const els = document.querySelectorAll(".jv-reveal:not(.jv-visible)");
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => e.isIntersecting && e.target.classList.add("jv-visible")),
+      { threshold: 0.12 }
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
 }
 
 function useCountdown(targetDate: string) {
-  const [left, setLeft] = useState({ d: 0, h: 0, m: 0, s: 0, done: false });
+  const [left, setLeft] = useState({ d: "00", h: "00", m: "00", s: "00" });
   useEffect(() => {
     if (!targetDate) return;
     const target = new Date(targetDate).getTime();
+    const pad = (n: number) => String(Math.max(0, n)).padStart(2, "0");
     const tick = () => {
-      const diff = target - Date.now();
-      if (diff <= 0) {
-        setLeft({ d: 0, h: 0, m: 0, s: 0, done: true });
-        return;
-      }
+      const diff = Math.max(0, target - Date.now());
       setLeft({
-        d: Math.floor(diff / 86400000),
-        h: Math.floor((diff / 3600000) % 24),
-        m: Math.floor((diff / 60000) % 60),
-        s: Math.floor((diff / 1000) % 60),
-        done: false,
+        d: pad(Math.floor(diff / 86400000)),
+        h: pad(Math.floor((diff / 3600000) % 24)),
+        m: pad(Math.floor((diff / 60000) % 60)),
+        s: pad(Math.floor((diff / 1000) % 60)),
       });
     };
     tick();
@@ -50,6 +174,33 @@ function useCountdown(targetDate: string) {
     return () => clearInterval(id);
   }, [targetDate]);
   return left;
+}
+
+function generateGuestCode(name: string) {
+  const cleaned = (name || "Guest").replace(/[^A-Za-z]/g, "").toUpperCase();
+  const a = cleaned[0] || "G";
+  const b = cleaned[cleaned.length - 1] || "X";
+  return a + b + Math.floor(10 + Math.random() * 89);
+}
+
+function buildIcs(invitation: Invitation) {
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0"];
+  invitation.sessions.forEach((s) => {
+    if (!s.date) return;
+    const dt = s.date.replace(/-/g, "");
+    const t1 = (s.time_start || "00:00").replace(":", "") + "00";
+    const t2 = (s.time_end || s.time_start || "23:59").replace(":", "") + "00";
+    lines.push(
+      "BEGIN:VEVENT",
+      `SUMMARY:${s.label} — ${invitation.groom_name} & ${invitation.bride_name}`,
+      `DTSTART:${dt}T${t1}`,
+      `DTEND:${dt}T${t2}`,
+      `LOCATION:${s.location}${s.address ? ", " + s.address : ""}`,
+      "END:VEVENT"
+    );
+  });
+  lines.push("END:VCALENDAR");
+  return lines.join("\r\n");
 }
 
 export default function JavaneseElegantTheme({
@@ -61,44 +212,179 @@ export default function JavaneseElegantTheme({
   initialRsvps: InvitationRsvp[];
   guestName?: string;
 }) {
+  const accent = invitation.accent_color || "#cda45e";
   const [opened, setOpened] = useState(false);
+  const [cracking, setCracking] = useState(false);
   const [rsvps, setRsvps] = useState(initialRsvps);
-  const accent = invitation.accent_color || "#B8860B";
-  const firstSessionDate = invitation.sessions[0]?.date
-    ? `${invitation.sessions[0].date}T${invitation.sessions[0].time_start || "00:00"}:00`
-    : "";
-  const countdown = useCountdown(firstSessionDate);
+  const [activeSection, setActiveSection] = useState("home");
+  const [toast, setToast] = useState("");
+  const [musicPlaying, setMusicPlaying] = useState(false);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const musicTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const [form, setForm] = useState({
-    name: guestName || "",
-    attendance: "hadir" as "hadir" | "tidak_hadir" | "ragu",
-    guest_count: 1,
-    message: "",
-  });
-  const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const primarySession = invitation.sessions[0];
+  const targetDate = primarySession?.date ? `${primarySession.date}T${primarySession.time_start || "00:00"}:00` : "";
+  const countdown = useCountdown(targetDate);
+
+  useReveal([opened]);
+
+  function showToast(msg: string) {
+    setToast(msg);
+    setTimeout(() => setToast(""), 2200);
+  }
+
+  // ---------- scroll progress + active section ----------
+  const sectionIds = useMemo(() => {
+    const ids = ["home"];
+    if (invitation.gallery.length > 0) ids.push("gallery");
+    ids.push("event");
+    if (primarySession?.address || primarySession?.maps_url) ids.push("location");
+    ids.push("rsvp");
+    return ids;
+  }, [invitation.gallery.length, primarySession]);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const h = document.documentElement;
+      const pct = (h.scrollTop / (h.scrollHeight - h.clientHeight)) * 100;
+      const bar = document.getElementById("jv-progress-bar");
+      if (bar) bar.style.width = pct + "%";
+    };
+    window.addEventListener("scroll", onScroll);
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => e.isIntersecting && setActiveSection(e.target.id)),
+      { threshold: 0.4 }
+    );
+    sectionIds.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) io.observe(el);
+    });
+    return () => io.disconnect();
+  }, [sectionIds, opened]);
+
+  // ---------- open cover ----------
+  function openInvitation() {
+    setCracking(true);
+    if (!musicPlaying) toggleMusic();
+    setTimeout(() => {
+      setOpened(true);
+      document.getElementById("home")?.scrollIntoView({ behavior: "smooth" });
+    }, 480);
+  }
+
+  // ---------- ambient music (Web Audio, no copyrighted file) ----------
+  function toggleMusic() {
+    if (!musicPlaying) {
+      audioCtxRef.current = audioCtxRef.current || new (window.AudioContext || (window as any).webkitAudioContext)();
+      const ctx = audioCtxRef.current;
+      const notes = [261.63, 329.63, 392.0, 523.25];
+      let i = 0;
+      const playNote = () => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = notes[i % notes.length];
+        gain.gain.value = 0;
+        gain.gain.linearRampToValueAtTime(0.03, ctx.currentTime + 0.15);
+        gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 1.1);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 1.2);
+        i++;
+      };
+      playNote();
+      musicTimerRef.current = setInterval(playNote, 900);
+      setMusicPlaying(true);
+    } else {
+      if (musicTimerRef.current) clearInterval(musicTimerRef.current);
+      setMusicPlaying(false);
+    }
+  }
+
+  // ---------- calendar ----------
+  function addToCalendar() {
+    const blob = new Blob([buildIcs(invitation)], { type: "text/calendar" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `Undangan-${invitation.groom_name}-${invitation.bride_name}.ics`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("File kalender diunduh");
+  }
+
+  // ---------- gallery lightbox ----------
+  const [lbOpen, setLbOpen] = useState(false);
+  const [lbIndex, setLbIndex] = useState(0);
+  function openLightbox(i: number) {
+    setLbIndex(i);
+    setLbOpen(true);
+  }
+  function navLightbox(dir: number) {
+    setLbIndex((prev) => (prev + dir + invitation.gallery.length) % invitation.gallery.length);
+  }
+
+  // ---------- RSVP ----------
+  const [attendance, setAttendance] = useState<"hadir" | "tidak_hadir" | "ragu">("hadir");
+  const [guestCount, setGuestCount] = useState(2);
+  const [rsvpName, setRsvpName] = useState(guestName || "");
+  const [rsvpMessage, setRsvpMessage] = useState("");
+  const [rsvpStatus, setRsvpStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const [qrDataUrl, setQrDataUrl] = useState("");
+  const [passInfo, setPassInfo] = useState<{ name: string; code: string; count: number } | null>(null);
 
   async function submitRsvp(e: React.FormEvent) {
     e.preventDefault();
     if (!supabase) return;
-    setStatus("loading");
+    setRsvpStatus("loading");
+    const code = attendance === "hadir" ? generateGuestCode(rsvpName) : null;
     const { data, error } = await supabase
       .from("invitation_rsvps")
       .insert({
         invitation_id: invitation.id,
-        name: form.name,
-        attendance: form.attendance,
-        guest_count: form.guest_count,
-        message: form.message || null,
+        name: rsvpName,
+        attendance,
+        guest_count: attendance === "hadir" ? guestCount : 0,
+        message: rsvpMessage || null,
+        guest_code: code,
       })
       .select()
       .single();
+
     if (error) {
-      setStatus("error");
+      setRsvpStatus("error");
       return;
     }
+
     setRsvps((prev) => [data as InvitationRsvp, ...prev]);
-    setStatus("success");
-    setForm({ name: "", attendance: "hadir", guest_count: 1, message: "" });
+    setRsvpStatus("success");
+
+    if (attendance === "hadir" && code) {
+      setPassInfo({ name: rsvpName, code, count: guestCount });
+      const payload = `INVITATION:${invitation.slug}|GUEST:${rsvpName}|CODE:${code}|QTY:${guestCount}`;
+      try {
+        const url = await QRCode.toDataURL(payload, { width: 300, color: { dark: "#1b1204", light: "#f5ebd9" } });
+        setQrDataUrl(url);
+      } catch {
+        setQrDataUrl("");
+      }
+    }
+    showToast(attendance === "hadir" ? "Konfirmasi kehadiran tersimpan" : "Konfirmasi tersimpan, terima kasih");
+  }
+
+  function shareGuestPass() {
+    if (!passInfo) return;
+    const text = `Kode tamu saya untuk undangan ${invitation.groom_name} & ${invitation.bride_name}: ${passInfo.code}`;
+    if (navigator.share) {
+      navigator.share({ title: "Guest Pass", text }).catch(() => {});
+    } else {
+      navigator.clipboard.writeText(text);
+      showToast("Kode disalin");
+    }
   }
 
   const hadirCount = useMemo(
@@ -106,320 +392,336 @@ export default function JavaneseElegantTheme({
     [rsvps]
   );
 
-  const cream = "#FBF6EC";
-  const ink = "#3A2E1F";
+  const navItems = [
+    { id: "home", icon: "⌂", label: "Home" },
+    ...(invitation.gallery.length > 0 ? [{ id: "gallery", icon: "▦", label: "Galeri" }] : []),
+    { id: "event", icon: "◷", label: "Acara" },
+    ...(primarySession?.address || primarySession?.maps_url ? [{ id: "location", icon: "⌖", label: "Lokasi" }] : []),
+    { id: "rsvp", icon: "✓", label: "RSVP" },
+  ];
 
   return (
-    <div
-      className="relative min-h-screen w-full overflow-x-hidden font-body"
-      style={{ backgroundColor: cream, color: ink }}
-    >
-      {/* ---------- COVER GATE ---------- */}
-      {!opened && (
-        <div
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center px-6 text-center"
-          style={{ backgroundColor: cream }}
-        >
-          <CornerFlourish color={accent} className="absolute left-3 top-3 rotate-0" />
-          <CornerFlourish color={accent} className="absolute right-3 top-3 -scale-x-100" />
-          <CornerFlourish color={accent} className="absolute bottom-3 left-3 -scale-y-100" />
-          <CornerFlourish color={accent} className="absolute bottom-3 right-3 -scale-x-100 -scale-y-100" />
+    <div className="jv">
+      <ThemeStyles accent={accent} />
 
-          <p className="mb-3 font-mono text-xs tracking-[0.3em]" style={{ color: accent }}>
-            THE WEDDING OF
-          </p>
-          <h1 className="font-display text-4xl leading-tight sm:text-5xl">
-            {invitation.groom_name}
-            <span className="mx-3 italic" style={{ color: accent }}>
-              &amp;
+      <div className="jv-progress" id="jv-progress-bar" />
+
+      {/* ---------- COVER ---------- */}
+      <div className={`jv-cover ${opened ? "jv-hide" : ""}`}>
+        <div className="jv-frame jv-reveal jv-visible jv-frame-corners">
+          <div className="jv-kicker">The Wedding Invitation</div>
+          <div className="jv-script" style={{ fontSize: 32, marginTop: 10 }}>
+            {invitation.groom_name} &amp; {invitation.bride_name}
+          </div>
+          <div className="jv-to-label">Kepada Yth.</div>
+          <div className="jv-to-name">{guestName || "Bapak/Ibu/Saudara/i"}</div>
+          <div className={`jv-seal ${cracking ? "jv-crack" : ""}`} onClick={openInvitation}>
+            <span>
+              {invitation.groom_name[0]}
+              {invitation.bride_name[0]}
             </span>
-            {invitation.bride_name}
-          </h1>
-          {invitation.sessions[0]?.date && (
-            <p className="mt-4 text-sm tracking-wide text-[#6b5c47]">
-              {formatTanggalIndonesia(invitation.sessions[0].date)}
-            </p>
-          )}
-          {guestName && (
-            <p className="mt-8 text-sm text-[#6b5c47]">
-              Kepada Yth. Bapak/Ibu/Saudara/i
-              <br />
-              <span className="font-display text-lg" style={{ color: ink }}>
-                {guestName}
-              </span>
-            </p>
-          )}
-          <button
-            onClick={() => setOpened(true)}
-            className="mt-10 rounded-full px-8 py-3 text-sm font-semibold tracking-wide text-white transition-transform hover:-translate-y-0.5"
-            style={{ backgroundColor: accent }}
-          >
-            Buka Undangan
-          </button>
+          </div>
+          <div className="jv-tap-hint">Ketuk untuk membuka</div>
         </div>
-      )}
+      </div>
 
-      {/* ---------- MAIN CONTENT ---------- */}
-      <div className={opened ? "opacity-100" : "pointer-events-none opacity-0"}>
-        {/* HERO */}
-        <section className="relative flex min-h-[80vh] flex-col items-center justify-center px-6 py-24 text-center">
-          <CornerFlourish color={accent} className="absolute left-3 top-3" />
-          <CornerFlourish color={accent} className="absolute right-3 top-3 -scale-x-100" />
-          <p className="mb-3 font-mono text-xs tracking-[0.3em]" style={{ color: accent }}>
-            {invitation.event_type === "pernikahan" ? "THE WEDDING OF" : "UNDANGAN"}
-          </p>
-          <h1 className="font-display text-5xl leading-tight sm:text-6xl">
+      <button className={`jv-music ${musicPlaying ? "jv-playing" : ""}`} onClick={toggleMusic} aria-label="Putar musik">
+        ♫
+      </button>
+
+      <div className="jv-shell">
+        {/* ---------- HERO ---------- */}
+        <section className="jv-section jv-full jv-hero" id="home">
+          {invitation.cover_photo_url && (
+            <div className="jv-hero-bg">
+              <Image src={invitation.cover_photo_url} alt="" fill sizes="460px" style={{ objectFit: "cover", filter: "saturate(.85) brightness(.55)" }} priority />
+            </div>
+          )}
+          <div className="jv-eyebrow jv-reveal">The Wedding Of</div>
+          <h1 className="jv-h1 jv-reveal">
             {invitation.groom_name}
-            <span className="mx-3 italic" style={{ color: accent }}>
-              &amp;
-            </span>
+            <span className="jv-amp">&amp;</span>
             {invitation.bride_name}
           </h1>
-          <Divider color={accent} />
-          <p className="max-w-md text-sm leading-relaxed text-[#6b5c47]">
-            Dengan penuh rasa syukur, kami mengundang Bapak/Ibu/Saudara/i untuk
-            hadir dan memberikan restu pada pernikahan kami.
-          </p>
+          {primarySession?.date && (
+            <div className="jv-date jv-reveal">
+              {formatTanggalIndonesia(primarySession.date)} {primarySession.location ? `· ${primarySession.location}` : ""}
+            </div>
+          )}
+          {targetDate && (
+            <div className="jv-countdown jv-reveal">
+              <div className="jv-count"><strong>{countdown.d}</strong><span>Hari</span></div>
+              <div className="jv-count"><strong>{countdown.h}</strong><span>Jam</span></div>
+              <div className="jv-count"><strong>{countdown.m}</strong><span>Menit</span></div>
+              <div className="jv-count"><strong>{countdown.s}</strong><span>Detik</span></div>
+            </div>
+          )}
+          <div className="jv-invitee jv-reveal jv-frame-corners">
+            <small>Kepada Yth.</small>
+            <b>{guestName || "Bapak/Ibu/Saudara/i Tamu Undangan"}</b>
+          </div>
+          <div className="jv-scroll">⌄</div>
         </section>
 
-        {/* COUNTDOWN */}
-        {firstSessionDate && !countdown.done && (
-          <section className="px-6 pb-20 text-center">
-            <p className="mb-6 font-display text-xl" style={{ color: accent }}>
-              Menuju Hari Bahagia
-            </p>
-            <div className="mx-auto flex max-w-sm justify-center gap-3 sm:gap-5">
-              {[
-                { v: countdown.d, l: "Hari" },
-                { v: countdown.h, l: "Jam" },
-                { v: countdown.m, l: "Menit" },
-                { v: countdown.s, l: "Detik" },
-              ].map((c) => (
-                <div
-                  key={c.l}
-                  className="flex w-16 flex-col items-center rounded-xl border py-3 sm:w-20"
-                  style={{ borderColor: accent }}
-                >
-                  <span className="font-mono text-2xl font-semibold">{c.v}</span>
-                  <span className="text-[10px] text-[#6b5c47]">{c.l}</span>
-                </div>
-              ))}
+        {/* ---------- MEMPELAI ---------- */}
+        <section className="jv-section" id="couple">
+          <div className="jv-title jv-reveal">
+            <div className="jv-kicker">Bride &amp; Groom</div>
+            <h2 className="jv-script" style={{ fontSize: 38 }}>Kedua Mempelai</h2>
+          </div>
+          <div className="jv-ornament jv-reveal" />
+          <div className="jv-couple-grid">
+            <div className="jv-person jv-reveal jv-frame-corners">
+              <div className="jv-avatar" />
+              <h3>{invitation.groom_full_name || invitation.groom_name}</h3>
+              {invitation.groom_parents && <p>Putra dari<br />{invitation.groom_parents}</p>}
             </div>
-          </section>
-        )}
-
-        {/* MEMPELAI */}
-        <section className="px-6 pb-20">
-          <div className="mx-auto grid max-w-2xl grid-cols-1 gap-10 text-center sm:grid-cols-2">
-            <div>
-              <p className="font-display text-3xl">{invitation.groom_full_name || invitation.groom_name}</p>
-              {invitation.groom_parents && (
-                <p className="mt-2 text-sm text-[#6b5c47]">Putra dari {invitation.groom_parents}</p>
-              )}
-            </div>
-            <div>
-              <p className="font-display text-3xl">{invitation.bride_full_name || invitation.bride_name}</p>
-              {invitation.bride_parents && (
-                <p className="mt-2 text-sm text-[#6b5c47]">Putri dari {invitation.bride_parents}</p>
-              )}
+            <div className="jv-person jv-reveal jv-frame-corners">
+              <div className="jv-avatar" />
+              <h3>{invitation.bride_full_name || invitation.bride_name}</h3>
+              {invitation.bride_parents && <p>Putri dari<br />{invitation.bride_parents}</p>}
             </div>
           </div>
         </section>
 
-        {/* ACARA / SESSIONS */}
-        {invitation.sessions.length > 0 && (
-          <section className="px-6 pb-20 text-center">
-            <p className="mb-2 font-mono text-xs tracking-[0.3em]" style={{ color: accent }}>
-              WAKTU &amp; TEMPAT
-            </p>
-            <Divider color={accent} />
-            <div className="mx-auto flex max-w-md flex-col gap-6">
-              {invitation.sessions.map((s, i) => (
-                <div key={i} className="rounded-2xl border p-6" style={{ borderColor: accent }}>
-                  <p className="font-display text-xl" style={{ color: accent }}>
-                    {s.label}
-                  </p>
-                  <p className="mt-2 text-sm">{formatTanggalIndonesia(s.date)}</p>
-                  <p className="text-sm text-[#6b5c47]">
-                    {s.time_start}
-                    {s.time_end ? ` - ${s.time_end}` : ""} WIB
-                  </p>
-                  <p className="mt-2 text-sm font-medium">{s.location}</p>
-                  {s.address && <p className="text-xs text-[#6b5c47]">{s.address}</p>}
-                  {s.maps_url && (
-                    <a
-                      href={s.maps_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-4 inline-block rounded-full px-5 py-2 text-xs font-semibold text-white"
-                      style={{ backgroundColor: accent }}
-                    >
-                      Buka Lokasi di Maps
-                    </a>
-                  )}
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* LOVE STORY */}
+        {/* ---------- LOVE STORY ---------- */}
         {invitation.love_story.length > 0 && (
-          <section className="px-6 pb-20 text-center">
-            <p className="mb-2 font-mono text-xs tracking-[0.3em]" style={{ color: accent }}>
-              KISAH KAMI
-            </p>
-            <Divider color={accent} />
-            <div className="mx-auto flex max-w-md flex-col gap-8 text-left">
-              {invitation.love_story.map((item, i) => (
-                <div key={i}>
-                  <p className="text-xs font-semibold" style={{ color: accent }}>
-                    {item.date}
-                  </p>
-                  <p className="font-display text-lg">{item.title}</p>
-                  <p className="mt-1 text-sm text-[#6b5c47]">{item.description}</p>
+          <section className="jv-section" id="story">
+            <div className="jv-title jv-reveal">
+              <div className="jv-kicker">Our Journey</div>
+              <h2 className="jv-script" style={{ fontSize: 38 }}>Kisah Kami</h2>
+            </div>
+            <div className="jv-ornament jv-reveal" />
+            <div className="jv-timeline">
+              {invitation.love_story.map((s, i) => (
+                <div key={i} className="jv-story jv-reveal">
+                  <span className="jv-dot" />
+                  <h4>{s.title} · {s.date}</h4>
+                  <p>{s.description}</p>
                 </div>
               ))}
             </div>
           </section>
         )}
 
-        {/* GALERI */}
+        {/* ---------- GALERI ---------- */}
         {invitation.gallery.length > 0 && (
-          <section className="px-6 pb-20 text-center">
-            <p className="mb-2 font-mono text-xs tracking-[0.3em]" style={{ color: accent }}>
-              GALERI
-            </p>
-            <Divider color={accent} />
-            <div className="mx-auto grid max-w-3xl grid-cols-2 gap-3 sm:grid-cols-3">
+          <section className="jv-section" id="gallery">
+            <div className="jv-title jv-reveal">
+              <div className="jv-kicker">Our Moments</div>
+              <h2 className="jv-script" style={{ fontSize: 38 }}>Galeri</h2>
+            </div>
+            <div className="jv-ornament jv-reveal" />
+            <div className="jv-gallery">
               {invitation.gallery.map((url, i) => (
-                <div key={i} className="relative aspect-square overflow-hidden rounded-lg">
-                  <Image src={url} alt={`Galeri ${i + 1}`} fill className="object-cover" sizes="33vw" />
+                <div
+                  key={i}
+                  className={`jv-photo jv-reveal ${i === 0 ? "jv-big" : i === 1 ? "jv-tall" : ""}`}
+                  onClick={() => openLightbox(i)}
+                  style={{ position: "relative" }}
+                >
+                  <Image src={url} alt={`Galeri ${i + 1}`} fill sizes="230px" style={{ objectFit: "cover" }} />
                 </div>
               ))}
             </div>
           </section>
         )}
 
-        {/* DIGITAL GIFT */}
-        {invitation.gift_info.length > 0 && (
-          <section className="px-6 pb-20 text-center">
-            <p className="mb-2 font-mono text-xs tracking-[0.3em]" style={{ color: accent }}>
-              TANDA KASIH
-            </p>
-            <Divider color={accent} />
-            <div className="mx-auto flex max-w-sm flex-col gap-3">
-              {invitation.gift_info.map((g, i) => (
-                <div key={i} className="rounded-xl border p-4 text-left" style={{ borderColor: accent }}>
-                  <p className="text-xs text-[#6b5c47]">{g.label}</p>
-                  <p className="font-mono text-lg">{g.number}</p>
-                  <p className="text-xs text-[#6b5c47]">a.n {g.holder}</p>
-                </div>
-              ))}
+        {/* ---------- ACARA ---------- */}
+        <section className="jv-section" id="event">
+          <div className="jv-title jv-reveal">
+            <div className="jv-kicker">Save The Date</div>
+            <h2 className="jv-script" style={{ fontSize: 38 }}>Waktu Acara</h2>
+          </div>
+          <div className="jv-ornament jv-reveal" />
+          {invitation.sessions.map((s, i) => (
+            <div key={i} className="jv-event-card jv-reveal jv-frame-corners">
+              <div className="jv-icon">{i === 0 ? "💍" : "🥂"}</div>
+              <h3>{s.label.toUpperCase()}</h3>
+              <p>{formatTanggalIndonesia(s.date)}</p>
+              <p>{s.time_start}{s.time_end ? ` – ${s.time_end}` : ""} WIB</p>
+              <p>{s.location}{s.address ? <><br />{s.address}</> : null}</p>
             </div>
-          </section>
-        )}
-
-        {/* RSVP */}
-        <section className="px-6 pb-20 text-center">
-          <p className="mb-2 font-mono text-xs tracking-[0.3em]" style={{ color: accent }}>
-            KONFIRMASI KEHADIRAN
-          </p>
-          <Divider color={accent} />
-          {hadirCount > 0 && (
-            <p className="mb-6 text-sm text-[#6b5c47]">{hadirCount} tamu telah konfirmasi hadir</p>
-          )}
-
-          {status === "success" ? (
-            <p className="mx-auto max-w-sm rounded-xl border p-6 text-sm" style={{ borderColor: accent }}>
-              Terima kasih atas konfirmasi &amp; doanya 🙏
-            </p>
-          ) : (
-            <form onSubmit={submitRsvp} className="mx-auto flex max-w-sm flex-col gap-3 text-left">
-              <input
-                required
-                placeholder="Nama Anda"
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                className="rounded-lg border bg-white/60 px-4 py-2.5 text-sm outline-none"
-                style={{ borderColor: accent }}
-              />
-              <select
-                value={form.attendance}
-                onChange={(e) => setForm({ ...form, attendance: e.target.value as any })}
-                className="rounded-lg border bg-white/60 px-4 py-2.5 text-sm outline-none"
-                style={{ borderColor: accent }}
-              >
-                <option value="hadir">Insya Allah Hadir</option>
-                <option value="tidak_hadir">Tidak Bisa Hadir</option>
-                <option value="ragu">Masih Ragu</option>
-              </select>
-              <input
-                type="number"
-                min={1}
-                max={10}
-                value={form.guest_count}
-                onChange={(e) => setForm({ ...form, guest_count: Number(e.target.value) })}
-                className="rounded-lg border bg-white/60 px-4 py-2.5 text-sm outline-none"
-                style={{ borderColor: accent }}
-              />
-              <textarea
-                rows={3}
-                placeholder="Ucapan &amp; doa (opsional)"
-                value={form.message}
-                onChange={(e) => setForm({ ...form, message: e.target.value })}
-                className="resize-none rounded-lg border bg-white/60 px-4 py-2.5 text-sm outline-none"
-                style={{ borderColor: accent }}
-              />
-              <button
-                type="submit"
-                disabled={status === "loading"}
-                className="rounded-full py-3 text-sm font-semibold text-white disabled:opacity-60"
-                style={{ backgroundColor: accent }}
-              >
-                {status === "loading" ? "Mengirim..." : "Kirim Konfirmasi"}
-              </button>
-              {status === "error" && (
-                <p className="text-xs text-red-600">Gagal mengirim, coba lagi.</p>
-              )}
-            </form>
+          ))}
+          {invitation.sessions.length > 0 && (
+            <button className="jv-btn-gold jv-reveal" style={{ marginTop: 16 }} onClick={addToCalendar}>
+              ＋ Tambahkan ke Kalender
+            </button>
           )}
         </section>
 
-        {/* BUKU TAMU */}
-        {rsvps.length > 0 && (
-          <section className="px-6 pb-20 text-center">
-            <p className="mb-2 font-mono text-xs tracking-[0.3em]" style={{ color: accent }}>
-              UCAPAN &amp; DOA
-            </p>
-            <Divider color={accent} />
-            <div className="mx-auto flex max-w-md flex-col gap-4 text-left">
-              {rsvps
-                .filter((r) => r.message)
-                .slice(0, 20)
-                .map((r) => (
-                  <div key={r.id} className="rounded-xl border p-4" style={{ borderColor: `${accent}55` }}>
-                    <p className="text-sm font-semibold">{r.name}</p>
-                    <p className="mt-1 text-sm text-[#6b5c47]">{r.message}</p>
-                  </div>
-                ))}
+        {/* ---------- LOKASI ---------- */}
+        {(primarySession?.address || primarySession?.maps_url) && (
+          <section className="jv-section" id="location">
+            <div className="jv-title jv-reveal">
+              <div className="jv-kicker">Venue</div>
+              <h2 className="jv-script" style={{ fontSize: 38 }}>Lokasi Acara</h2>
             </div>
+            <div className="jv-ornament jv-reveal" />
+            <div className="jv-event-card jv-reveal jv-frame-corners">
+              <h3>{primarySession.location?.toUpperCase()}</h3>
+              {primarySession.address && <p>{primarySession.address}</p>}
+            </div>
+            {primarySession.address && (
+              <div className="jv-map-wrap jv-reveal">
+                <iframe loading="lazy" title="Lokasi acara" src={`https://www.google.com/maps?q=${encodeURIComponent(primarySession.address)}&output=embed`} />
+              </div>
+            )}
+            {primarySession.maps_url && (
+              <div className="jv-btn-row jv-reveal">
+                <a className="jv-btn-gold" style={{ display: "flex", alignItems: "center", justifyContent: "center" }} target="_blank" rel="noopener noreferrer" href={primarySession.maps_url}>
+                  Buka Google Maps
+                </a>
+              </div>
+            )}
           </section>
         )}
 
-        {/* FOOTER CREDIT */}
-        <footer className="px-6 pb-14 pt-6 text-center">
-          <Divider color={accent} />
-          <a
-            href="https://onedigitalsolution.vercel.app"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-xs text-[#6b5c47] hover:underline"
-          >
-            Dibuat dengan ♥ oleh ONE DIGITAL SOLUTION
+        {/* ---------- RSVP + UCAPAN ---------- */}
+        <section className="jv-section" id="rsvp">
+          <div className="jv-title jv-reveal">
+            <div className="jv-kicker">Reservation</div>
+            <h2 className="jv-script" style={{ fontSize: 38 }}>Konfirmasi Kehadiran</h2>
+          </div>
+          <div className="jv-ornament jv-reveal" />
+          {hadirCount > 0 && <p className="jv-copy jv-reveal" style={{ marginBottom: 8 }}>{hadirCount} tamu telah konfirmasi hadir</p>}
+
+          {rsvpStatus === "success" ? (
+            <>
+              <div className="jv-success jv-frame-corners">
+                <div style={{ fontSize: 30, color: "var(--gold2)" }}>✓</div>
+                <h3 className="jv-script" style={{ fontSize: 30, margin: "8px 0" }}>Terima Kasih</h3>
+                <p className="jv-copy">
+                  {attendance === "hadir"
+                    ? "Konfirmasi kehadiran Anda berhasil kami terima. Sampai jumpa di hari bahagia kami."
+                    : "Terima kasih atas konfirmasi dan doa terbaik Anda."}
+                </p>
+              </div>
+              {passInfo && (
+                <div className="jv-pass jv-frame-corners">
+                  <div className="jv-kicker">Wedding Guest Pass</div>
+                  <div className="jv-ornament" />
+                  <div style={{ fontWeight: 600, fontFamily: "var(--font-display)" }}>{passInfo.name}</div>
+                  <div className="jv-code">{passInfo.code}</div>
+                  {qrDataUrl && (
+                    <div className="jv-qr">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={qrDataUrl} alt="QR Guest Pass" />
+                    </div>
+                  )}
+                  <div style={{ color: "#d9be80", fontWeight: 600, fontFamily: "var(--font-display)" }}>{passInfo.count} Orang</div>
+                  <p className="jv-copy" style={{ fontSize: 11.5, marginTop: 8 }}>
+                    Tunjukkan QR atau sebutkan kode ini kepada petugas saat tiba di lokasi acara.
+                  </p>
+                  <div className="jv-btn-row" style={{ marginTop: 12 }}>
+                    <button className="jv-btn-ghost" onClick={shareGuestPass}>Bagikan Kode</button>
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            <form onSubmit={submitRsvp}>
+              <div className="jv-choice-grid jv-reveal">
+                <button type="button" className={`jv-choice ${attendance === "hadir" ? "jv-active" : ""}`} onClick={() => setAttendance("hadir")}>✓ Hadir</button>
+                <button type="button" className={`jv-choice ${attendance === "ragu" ? "jv-active" : ""}`} onClick={() => setAttendance("ragu")}>Ragu</button>
+                <button type="button" className={`jv-choice ${attendance === "tidak_hadir" ? "jv-active" : ""}`} onClick={() => setAttendance("tidak_hadir")}>Tidak Hadir</button>
+              </div>
+              <div className="jv-field jv-reveal">
+                <label>Nama Tamu</label>
+                <input required value={rsvpName} onChange={(e) => setRsvpName(e.target.value)} placeholder="Nama Anda" />
+              </div>
+              {attendance === "hadir" && (
+                <div className="jv-field jv-reveal">
+                  <label style={{ textAlign: "center", display: "block" }}>Jumlah tamu yang hadir</label>
+                  <div className="jv-counter">
+                    <button type="button" onClick={() => setGuestCount((c) => Math.max(1, c - 1))} aria-label="Kurangi">−</button>
+                    <strong>{guestCount}</strong>
+                    <button type="button" onClick={() => setGuestCount((c) => Math.min(10, c + 1))} aria-label="Tambah">+</button>
+                  </div>
+                </div>
+              )}
+              <div className="jv-field jv-reveal">
+                <label>Ucapan &amp; Doa (opsional)</label>
+                <textarea value={rsvpMessage} onChange={(e) => setRsvpMessage(e.target.value)} placeholder="Tulis ucapan terbaik Anda..." />
+              </div>
+              <button type="submit" disabled={rsvpStatus === "loading"} className="jv-btn-gold jv-reveal" style={{ marginTop: 16 }}>
+                {rsvpStatus === "loading" ? "Mengirim..." : "Konfirmasi Reservasi"}
+              </button>
+              {rsvpStatus === "error" && <p style={{ color: "#f88", fontSize: 12.5, marginTop: 8, textAlign: "center" }}>Gagal mengirim, coba lagi.</p>}
+            </form>
+          )}
+
+          {rsvps.filter((r) => r.message).length > 0 && (
+            <div style={{ marginTop: 28 }}>
+              <div className="jv-kicker jv-reveal">Ucapan &amp; Doa</div>
+              {rsvps.filter((r) => r.message).slice(0, 20).map((r) => (
+                <div key={r.id} className="jv-wish jv-reveal">
+                  <b>{r.name}</b>
+                  <p>{r.message}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* ---------- CLOSING ---------- */}
+        <section className="jv-section jv-full jv-closing">
+          <div className="jv-bouquet jv-reveal">💐</div>
+          <div className="jv-kicker jv-reveal">With Love</div>
+          <h2 className="jv-script jv-reveal" style={{ fontSize: 42, margin: "14px 0" }}>
+            {invitation.groom_name} &amp; {invitation.bride_name}
+          </h2>
+          <div className="jv-ornament jv-reveal" />
+          <p className="jv-copy jv-reveal">
+            Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir serta memberikan doa restu.
+          </p>
+        </section>
+
+        <p className="jv-footnote">
+          Dibuat dengan ♥ oleh{" "}
+          <a href="https://onedigitalsolution.vercel.app" target="_blank" rel="noopener noreferrer" style={{ color: "var(--gold2)" }}>
+            ONE DIGITAL SOLUTION
           </a>
-        </footer>
+        </p>
       </div>
+
+      {/* ---------- BOTTOM NAV ---------- */}
+      <nav className="jv-bottom-nav" style={{ gridTemplateColumns: `repeat(${navItems.length}, 1fr)` }}>
+        {navItems.map((n) => (
+          <a
+            key={n.id}
+            href={`#${n.id}`}
+            className={activeSection === n.id ? "jv-active" : ""}
+            onClick={(e) => {
+              e.preventDefault();
+              document.getElementById(n.id)?.scrollIntoView({ behavior: "smooth" });
+            }}
+          >
+            <span>{n.icon}</span>
+            {n.label}
+          </a>
+        ))}
+      </nav>
+
+      {/* ---------- LIGHTBOX ---------- */}
+      {lbOpen && (
+        <div className="jv-lightbox jv-show" onClick={() => setLbOpen(false)}>
+          <div className="jv-lightbox-card" onClick={(e) => e.stopPropagation()}>
+            <button className="jv-closebox" onClick={() => setLbOpen(false)} aria-label="Tutup">×</button>
+            {invitation.gallery.length > 1 && (
+              <>
+                <button className="jv-lb-nav jv-lb-prev" onClick={() => navLightbox(-1)} aria-label="Sebelumnya">‹</button>
+                <button className="jv-lb-nav jv-lb-next" onClick={() => navLightbox(1)} aria-label="Berikutnya">›</button>
+              </>
+            )}
+            <div className="jv-lb-img-wrap">
+              <Image src={invitation.gallery[lbIndex]} alt="" fill sizes="400px" style={{ objectFit: "contain" }} />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {toast && <div className="jv-toast jv-show">{toast}</div>}
     </div>
   );
 }

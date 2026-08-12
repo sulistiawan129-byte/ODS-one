@@ -9,9 +9,11 @@ otomatis via **Gmail**, siap deploy ke **Vercel** lewat **GitHub**.
 
 - 6 halaman publik: Beranda, Produk, Layanan, Galeri, Form Pemesanan, Kontak
 - **Sistem Produksi Undangan Digital** di `/admin/undangan` — tim bisa
-  bikin undangan digital (tema Elegan Jawa), tiap undangan dapat link
-  publik sendiri (`/u/nama-slug`), lengkap dengan RSVP, buku tamu, dan
-  generator broadcast WhatsApp personal per tamu
+  bikin undangan digital (tema Elegan Jawa dengan efek buka amplop, musik
+  ambient, galeri lightbox, countdown, dan guest pass QR code), tiap
+  undangan dapat link publik sendiri (`/u/nama-slug`), lengkap dengan
+  RSVP, buku tamu, cek-in tamu via kode QR, dan generator broadcast
+  WhatsApp personal per tamu
 - **Admin Dashboard** di `/admin` — login, lalu kelola Produk, Layanan,
   Galeri (upload foto), Pesanan masuk, Pesan Kontak, dan Pengaturan
   (nama situs, WhatsApp, email, alamat) — semua tersinkron langsung ke
@@ -185,7 +187,10 @@ kali halaman dibuka.
    otomatis terisi nama tamu dan link undangan pribadi mereka
    (`/u/slug?to=NamaTamu`), tinggal klik kirim di WhatsApp.
 6. Pantau siapa saja yang sudah konfirmasi kehadiran di tab **RSVP Masuk**
-   pada halaman yang sama.
+   pada halaman yang sama. Tamu yang konfirmasi "Hadir" otomatis dapat
+   kode &amp; QR "Guest Pass" — di hari-H, cocokkan kode ini dengan yang
+   tampil di tab RSVP Masuk lalu centang **Check-in** untuk menandai tamu
+   sudah datang.
 
 **Menambah tema baru:** setiap tema adalah 1 folder di
 `components/themes/nama-tema/` (komponen React + `theme.config.ts`) plus

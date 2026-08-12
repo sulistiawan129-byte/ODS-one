@@ -54,6 +54,9 @@ export type InvitationRsvp = {
   attendance: "hadir" | "tidak_hadir" | "ragu";
   guest_count: number;
   message: string | null;
+  guest_code: string | null;
+  checked_in: boolean;
+  checked_in_at: string | null;
   created_at: string;
 };
 

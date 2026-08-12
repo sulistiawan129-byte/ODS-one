@@ -341,3 +341,8 @@ grant select, insert, update, delete
 
 grant select on public.invitations to anon;
 grant select, insert on public.invitation_rsvps to anon;
+
+-- ---------- GUEST PASS / CHECK-IN (upgrade invitation_rsvps) ----------
+alter table public.invitation_rsvps add column if not exists guest_code text;
+alter table public.invitation_rsvps add column if not exists checked_in boolean not null default false;
+alter table public.invitation_rsvps add column if not exists checked_in_at timestamptz;

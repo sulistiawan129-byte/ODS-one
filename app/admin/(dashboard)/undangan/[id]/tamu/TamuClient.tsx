@@ -86,6 +86,15 @@ export default function TamuClient({ invitationId }: { invitationId: string }) {
     setGuests((prev) => prev.map((g) => (g.id === id ? { ...g, notified } : g)));
   }
 
+  async function toggleCheckedIn(id: string, checked: boolean) {
+    const supabase = supabaseBrowser();
+    await supabase
+      .from("invitation_rsvps")
+      .update({ checked_in: checked, checked_in_at: checked ? new Date().toISOString() : null })
+      .eq("id", id);
+    setRsvps((prev) => prev.map((r) => (r.id === id ? { ...r, checked_in: checked } : r)));
+  }
+
   if (loading) return <p className="text-sm text-text-dim">Memuat...</p>;
   if (!invitation) return <p className="text-sm text-text-dim">Undangan tidak ditemukan.</p>;
 
@@ -192,14 +201,25 @@ export default function TamuClient({ invitationId }: { invitationId: string }) {
             rsvps.map((r) => (
               <div key={r.id} className="rounded-xl border border-border bg-surface px-4 py-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-medium">{r.name} <span className="text-text-dimmer">· {r.guest_count} orang</span></p>
-                  <span
-                    className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${
-                      r.attendance === "hadir" ? "bg-emerald-400/15 text-emerald-400" : r.attendance === "ragu" ? "bg-gold/15 text-gold" : "bg-red-400/15 text-red-300"
-                    }`}
-                  >
-                    {r.attendance === "hadir" ? "Hadir" : r.attendance === "ragu" ? "Ragu" : "Tidak Hadir"}
-                  </span>
+                  <p className="text-sm font-medium">
+                    {r.name} <span className="text-text-dimmer">· {r.guest_count} orang</span>
+                    {r.guest_code && <span className="ml-2 font-mono text-xs text-gold">{r.guest_code}</span>}
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${
+                        r.attendance === "hadir" ? "bg-emerald-400/15 text-emerald-400" : r.attendance === "ragu" ? "bg-gold/15 text-gold" : "bg-red-400/15 text-red-300"
+                      }`}
+                    >
+                      {r.attendance === "hadir" ? "Hadir" : r.attendance === "ragu" ? "Ragu" : "Tidak Hadir"}
+                    </span>
+                    {r.attendance === "hadir" && r.guest_code && (
+                      <label className="flex items-center gap-1.5 text-[11px] text-text-dim">
+                        <input type="checkbox" checked={r.checked_in} onChange={(e) => toggleCheckedIn(r.id, e.target.checked)} />
+                        Check-in
+                      </label>
+                    )}
+                  </div>
                 </div>
                 {r.message && <p className="mt-1.5 text-xs text-text-dim">{r.message}</p>}
               </div>
