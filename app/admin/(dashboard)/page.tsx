@@ -9,7 +9,7 @@ export default async function AdminDashboardPage() {
       supabase.from("orders").select("*", { count: "exact", head: true }),
       supabase.from("orders").select("*", { count: "exact", head: true }).eq("status", "baru"),
       supabase.from("messages").select("*", { count: "exact", head: true }),
-      supabase.from("products").select("*", { count: "exact", head: true }),
+      supabase.from("products").select("*", { count: "exact", head: true }).eq("is_active", true),
     ]);
 
   const { data: recentOrders } = await supabase

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabaseBrowser } from "@/lib/supabaseBrowser";
+import { deleteMediaFile } from "@/lib/storage";
 import type { Invitation } from "@/lib/invitations";
 import { themeCatalog } from "@/components/themes/registry";
 
@@ -32,14 +33,30 @@ export default function UndanganListClient() {
 
   async function togglePublish(inv: Invitation) {
     const supabase = supabaseBrowser();
-    await supabase.from("invitations").update({ is_published: !inv.is_published }).eq("id", inv.id);
+    const { error } = await supabase.from("invitations").update({ is_published: !inv.is_published }).eq("id", inv.id);
+    if (error) {
+      alert("Gagal mengubah status publikasi: " + error.message);
+      return;
+    }
     load();
   }
 
   async function handleDelete(id: string) {
     if (!confirm("Hapus undangan ini beserta data RSVP-nya? Tindakan ini tidak bisa dibatalkan.")) return;
     const supabase = supabaseBrowser();
-    await supabase.from("invitations").delete().eq("id", id);
+    const target = items.find((inv) => inv.id === id);
+    const { error } = await supabase.from("invitations").delete().eq("id", id);
+    if (error) {
+      alert("Gagal menghapus undangan: " + error.message);
+      return;
+    }
+    // Bersihkan semua file media yang terkait supaya tidak menumpuk di storage.
+    if (target) {
+      [target.cover_photo_url, target.groom_photo_url, target.bride_photo_url, target.music_url, target.background_photo_url, target.ornament_url]
+        .filter(Boolean)
+        .forEach((url) => deleteMediaFile(url));
+      target.gallery.forEach((url) => deleteMediaFile(url));
+    }
     load();
   }
 

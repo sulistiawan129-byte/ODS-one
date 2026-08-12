@@ -21,6 +21,7 @@ export default function PemesananPage({
 }) {
   const typeParam = typeof searchParams.type === "string" ? searchParams.type : undefined;
   const defaultType = typeParam ? typeLabel[typeParam] : undefined;
+  const produkParam = typeof searchParams.produk === "string" ? decodeURIComponent(searchParams.produk) : undefined;
 
   return (
     <div className="pt-[160px]">
@@ -41,7 +42,7 @@ export default function PemesananPage({
 
       <section className="wrap pb-28">
         <div className="reveal mx-auto max-w-2xl">
-          <OrderForm defaultType={defaultType} />
+          <OrderForm defaultType={defaultType} defaultEventType={produkParam} />
         </div>
       </section>
     </div>

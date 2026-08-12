@@ -350,3 +350,7 @@ alter table public.invitation_rsvps add column if not exists checked_in_at times
 -- ---------- FOTO MEMPELAI (upgrade invitations) ----------
 alter table public.invitations add column if not exists groom_photo_url text;
 alter table public.invitations add column if not exists bride_photo_url text;
+
+-- ---------- ORNAMEN & BACKGROUND (upgrade invitations) ----------
+alter table public.invitations add column if not exists ornament_url text;
+alter table public.invitations add column if not exists background_photo_url text;

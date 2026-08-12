@@ -16,7 +16,7 @@ const budgetRanges = [
   "Belum tahu, mau konsultasi dulu",
 ];
 
-export default function OrderForm({ defaultType }: { defaultType?: string }) {
+export default function OrderForm({ defaultType, defaultEventType }: { defaultType?: string; defaultEventType?: string }) {
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState("");
 
@@ -96,7 +96,7 @@ export default function OrderForm({ defaultType }: { defaultType?: string }) {
           </select>
         </Field>
         <Field label="Jenis Acara / Kebutuhan Spesifik">
-          <input name="eventType" placeholder="Contoh: Pernikahan, Kasir Toko, Skripsi Bab 3" className="input" />
+          <input name="eventType" defaultValue={defaultEventType} placeholder="Contoh: Pernikahan, Kasir Toko, Skripsi Bab 3" className="input" />
         </Field>
         <Field label="Tanggal Acara / Deadline">
           <input type="date" name="eventDate" className="input" />

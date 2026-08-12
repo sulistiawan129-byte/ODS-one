@@ -10,7 +10,8 @@ otomatis via **Gmail**, siap deploy ke **Vercel** lewat **GitHub**.
 - 6 halaman publik: Beranda, Produk, Layanan, Galeri, Form Pemesanan, Kontak
 - **Sistem Produksi Undangan Digital** di `/admin/undangan` — tim bisa
   bikin undangan digital (tema Elegan Jawa dengan efek buka amplop, musik
-  latar bisa diupload sendiri, foto mempelai, galeri lightbox, countdown,
+  latar bisa diupload sendiri, foto mempelai, ornamen sudut &amp; foto
+  latar halaman yang bisa diupload sendiri, galeri lightbox, countdown,
   dan guest pass QR code), tiap undangan dapat link publik sendiri
   (`/u/nama-slug`), lengkap dengan RSVP, buku tamu, cek-in tamu via kode
   QR, dan generator broadcast WhatsApp personal per tamu
@@ -207,3 +208,37 @@ pilihan di form admin.
 - [Supabase](https://supabase.com/) (PostgreSQL + RLS + Storage + Auth via `@supabase/ssr`)
 - [Nodemailer](https://nodemailer.com/) + Gmail App Password (email transaksional)
 - [Vercel](https://vercel.com/) (hosting & deployment)
+
+## 10. Pemeliharaan Preventif
+
+Beberapa hal yang sudah dibangun untuk mencegah masalah, dan yang perlu
+dicek berkala:
+
+**Sudah otomatis (tidak perlu tindakan):**
+- Semua penghapusan foto/file di storage baru terjadi **setelah** perubahan
+  berhasil tersimpan ke database — kalau gagal simpan, file tidak ikut hilang.
+- Semua tombol simpan/hapus/update di Admin Dashboard sekarang menampilkan
+  peringatan kalau gagal, bukan diam-diam gagal tanpa pemberitahuan.
+- Form Undangan akan **memperingatkan sebelum menutup tab** kalau ada
+  perubahan (termasuk foto yang sudah terupload) yang belum diklik "Simpan".
+- Menghapus Produk/Foto Galeri/Undangan otomatis membersihkan file terkait
+  di storage, supaya tidak menumpuk.
+
+**Perlu dicek manual secara berkala (disarankan tiap bulan):**
+- **Audit file yatim di storage** — jalankan script berikut dari komputer
+  Anda (butuh Node.js terinstal):
+  ```bash
+  npm install @supabase/supabase-js
+  SUPABASE_SERVICE_ROLE_KEY=xxx NEXT_PUBLIC_SUPABASE_URL=xxx node scripts/check-orphaned-media.mjs
+  ```
+  Ganti `xxx` dengan nilai dari `.env.local` Anda. Script ini **hanya
+  membaca** data dan melaporkan file yang tidak terpakai — aman dijalankan
+  kapan saja. Tambahkan `--delete` di akhir perintah kalau sudah yakin mau
+  benar-benar menghapus file yatim yang ditemukan.
+- **Pantau kuota Supabase Storage** (Dashboard → Settings → Usage). Tier
+  gratis Supabase punya batas 1GB. Dengan foto yang sudah otomatis
+  dikompres (~1MB per foto), itu setara ratusan undangan/produk sebelum
+  perlu upgrade — tapi tetap baik dicek berkala kalau bisnis berkembang
+  cepat.
+- **Cek log error di Vercel** (Dashboard project → Logs) sesekali, untuk
+  menangkap error yang mungkin tidak langsung terlihat di UI.

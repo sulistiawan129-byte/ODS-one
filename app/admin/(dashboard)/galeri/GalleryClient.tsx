@@ -62,7 +62,11 @@ export default function GalleryClient() {
     if (!confirm("Hapus foto ini dari galeri?")) return;
     const supabase = supabaseBrowser();
     const target = items.find((g) => g.id === id);
-    await supabase.from("gallery").delete().eq("id", id);
+    const { error } = await supabase.from("gallery").delete().eq("id", id);
+    if (error) {
+      alert("Gagal menghapus foto: " + error.message);
+      return;
+    }
     if (target?.image_url) deleteMediaFile(target.image_url);
     load();
   }

@@ -38,6 +38,8 @@ export type Invitation = {
 
   accent_color: string;
   cover_photo_url: string | null;
+  background_photo_url: string | null;
+  ornament_url: string | null;
   gallery: string[];
   love_story: LoveStoryItem[];
   sessions: InvitationSession[];
@@ -85,6 +87,8 @@ export const emptyInvitation: Omit<Invitation, "id" | "created_at" | "updated_at
   bride_photo_url: null,
   accent_color: "#B8860B",
   cover_photo_url: null,
+  background_photo_url: null,
+  ornament_url: null,
   gallery: [],
   love_story: [],
   sessions: [],
@@ -112,3 +116,22 @@ export function formatTanggalIndonesia(dateStr: string) {
   if (!y || !m || !d) return dateStr;
   return `${d} ${bulan[m - 1]} ${y}`;
 }
+
+// Label jenis acara dalam Bahasa Indonesia — dipakai di pesan WA broadcast
+// dan teks halaman undangan publik supaya konsisten mengikuti event_type,
+// bukan hardcode "pernikahan" di mana-mana.
+export const eventTypeLabelID: Record<Invitation["event_type"], string> = {
+  pernikahan: "pernikahan",
+  khitan: "khitanan",
+  ulang_tahun: "ulang tahun",
+  lainnya: "acara",
+};
+
+// Versi bahasa Inggris untuk teks bertema formal di halaman undangan
+// (mis. kicker "The Wedding Of").
+export const eventTypeLabelEN: Record<Invitation["event_type"], string> = {
+  pernikahan: "The Wedding",
+  khitan: "The Circumcision",
+  ulang_tahun: "The Birthday",
+  lainnya: "The Celebration",
+};

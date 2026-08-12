@@ -113,7 +113,11 @@ export default function ProductsClient() {
     if (!confirm("Hapus produk ini?")) return;
     const supabase = supabaseBrowser();
     const target = products.find((p) => p.id === id);
-    await supabase.from("products").delete().eq("id", id);
+    const { error } = await supabase.from("products").delete().eq("id", id);
+    if (error) {
+      alert("Gagal menghapus produk: " + error.message);
+      return;
+    }
     if (target?.image_url) deleteMediaFile(target.image_url);
     load();
   }

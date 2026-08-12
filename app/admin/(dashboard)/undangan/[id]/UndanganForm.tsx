@@ -27,6 +27,10 @@ export default function UndanganForm({ invitationId }: { invitationId: string })
   const [saved, setSaved] = useState(false);
   const [slugTouched, setSlugTouched] = useState(false);
   const [originalCover, setOriginalCover] = useState<string | null>(null);
+  const [originalBackground, setOriginalBackground] = useState<string | null>(null);
+  const [originalOrnament, setOriginalOrnament] = useState<string | null>(null);
+  const [pendingRemovedGallery, setPendingRemovedGallery] = useState<string[]>([]);
+  const [isDirty, setIsDirty] = useState(false);
   const [originalGroomPhoto, setOriginalGroomPhoto] = useState<string | null>(null);
   const [originalBridePhoto, setOriginalBridePhoto] = useState<string | null>(null);
   const [originalMusic, setOriginalMusic] = useState<string | null>(null);
@@ -39,6 +43,8 @@ export default function UndanganForm({ invitationId }: { invitationId: string })
       if (data) {
         setForm(data as Invitation);
         setOriginalCover((data as Invitation).cover_photo_url);
+        setOriginalBackground((data as Invitation).background_photo_url);
+        setOriginalOrnament((data as Invitation).ornament_url);
         setOriginalGroomPhoto((data as Invitation).groom_photo_url);
         setOriginalBridePhoto((data as Invitation).bride_photo_url);
         setOriginalMusic((data as Invitation).music_url);
@@ -54,8 +60,21 @@ export default function UndanganForm({ invitationId }: { invitationId: string })
     }
   }, [form.groom_name, form.bride_name, isNew, slugTouched]);
 
+  // Cegah kehilangan perubahan yang belum disimpan (termasuk foto yang sudah
+  // terupload) kalau admin tidak sengaja menutup tab atau navigasi keluar.
+  useEffect(() => {
+    function handleBeforeUnload(e: BeforeUnloadEvent) {
+      if (!isDirty) return;
+      e.preventDefault();
+      e.returnValue = "";
+    }
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [isDirty]);
+
   function update<K extends keyof typeof emptyInvitation>(key: K, value: (typeof emptyInvitation)[K]) {
     setForm((f) => ({ ...f, [key]: value }));
+    setIsDirty(true);
   }
 
   // ---- Sessions ----
@@ -108,7 +127,7 @@ export default function UndanganForm({ invitationId }: { invitationId: string })
   function removeGalleryImage(i: number) {
     const url = form.gallery[i];
     update("gallery", form.gallery.filter((_, idx) => idx !== i));
-    deleteMediaFile(url);
+    setPendingRemovedGallery((prev) => [...prev, url]);
   }
 
   async function handleSave(e: React.FormEvent) {
@@ -124,9 +143,17 @@ export default function UndanganForm({ invitationId }: { invitationId: string })
       const { data, error } = await supabase.from("invitations").insert(payload).select().single();
       setSaving(false);
       if (error) {
-        setError(error.message);
+        if (error.code === "23505" || error.message.includes("duplicate key")) {
+          setError(`Link "/u/${payload.slug}" sudah dipakai undangan lain. Ubah dulu link-nya, lalu simpan lagi.`);
+        } else {
+          setError(error.message);
+        }
         return;
       }
+      if (pendingRemovedGallery.length > 0) {
+        pendingRemovedGallery.forEach((url) => deleteMediaFile(url));
+      }
+      setIsDirty(false);
       router.push(`/admin/undangan/${data.id}`);
       return;
     }
@@ -134,7 +161,11 @@ export default function UndanganForm({ invitationId }: { invitationId: string })
     const { error } = await supabase.from("invitations").update(payload).eq("id", invitationId);
     setSaving(false);
     if (error) {
-      setError(error.message);
+      if (error.code === "23505" || error.message.includes("duplicate key")) {
+        setError(`Link "/u/${payload.slug}" sudah dipakai undangan lain. Ubah dulu link-nya, lalu simpan lagi.`);
+      } else {
+        setError(error.message);
+      }
       return;
     }
     if (originalCover && originalCover !== form.cover_photo_url) {
@@ -149,10 +180,23 @@ export default function UndanganForm({ invitationId }: { invitationId: string })
     if (originalMusic && originalMusic !== form.music_url) {
       deleteMediaFile(originalMusic);
     }
+    if (originalBackground && originalBackground !== form.background_photo_url) {
+      deleteMediaFile(originalBackground);
+    }
+    if (originalOrnament && originalOrnament !== form.ornament_url) {
+      deleteMediaFile(originalOrnament);
+    }
+    if (pendingRemovedGallery.length > 0) {
+      pendingRemovedGallery.forEach((url) => deleteMediaFile(url));
+      setPendingRemovedGallery([]);
+    }
     setOriginalCover(form.cover_photo_url);
     setOriginalGroomPhoto(form.groom_photo_url);
     setOriginalBridePhoto(form.bride_photo_url);
     setOriginalMusic(form.music_url);
+    setOriginalBackground(form.background_photo_url);
+    setOriginalOrnament(form.ornament_url);
+    setIsDirty(false);
     setSaved(true);
     setTimeout(() => setSaved(false), 2500);
   }
@@ -300,6 +344,34 @@ export default function UndanganForm({ invitationId }: { invitationId: string })
         </div>
       </Section>
 
+      {/* TAMPILAN & ORNAMEN */}
+      <Section title="Tampilan & Ornamen">
+        <div className="mb-5">
+          <span className="mb-1.5 block text-sm text-text-dim">Foto Latar Halaman</span>
+          <p className="mb-2 text-xs text-text-dimmer">
+            Tampil samar di belakang semua bagian undangan (selain halaman sampul) supaya tidak polos.
+            Gunakan foto yang berbeda dari foto sampul biar ada variasi.
+          </p>
+          <ImageUploader
+            currentUrl={form.background_photo_url}
+            folder="invitations/background"
+            onUploaded={(url) => update("background_photo_url", url)}
+          />
+        </div>
+        <div>
+          <span className="mb-1.5 block text-sm text-text-dim">Ornamen Sudut Halaman</span>
+          <p className="mb-2 text-xs text-text-dimmer">
+            Gambar dekorasi kecil (idealnya PNG transparan) yang tampil di sudut kiri &amp; kanan atas
+            tiap bagian. Kosongkan untuk tidak pakai ornamen.
+          </p>
+          <ImageUploader
+            currentUrl={form.ornament_url}
+            folder="invitations/ornament"
+            onUploaded={(url) => update("ornament_url", url)}
+          />
+        </div>
+      </Section>
+
       {/* SESI ACARA */}
       <Section title="Waktu & Tempat Acara">
         <div className="space-y-4">
@@ -379,6 +451,9 @@ export default function UndanganForm({ invitationId }: { invitationId: string })
           {saving ? "Menyimpan..." : isNew ? "Buat Undangan" : "Simpan Perubahan"}
         </button>
         {saved && <span className="text-xs text-emerald-400">Tersimpan ✓</span>}
+        {!saved && isDirty && !saving && (
+          <span className="text-xs text-amber-400">● Ada perubahan belum disimpan</span>
+        )}
         {!isNew && (
           <Link href={`/u/${form.slug}`} target="_blank" className="text-xs text-gold hover:underline">
             Lihat Pratinjau ↗

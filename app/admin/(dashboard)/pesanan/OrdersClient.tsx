@@ -39,7 +39,11 @@ export default function OrdersClient() {
 
   async function updateStatus(id: string, status: string) {
     const supabase = supabaseBrowser();
-    await supabase.from("orders").update({ status }).eq("id", id);
+    const { error } = await supabase.from("orders").update({ status }).eq("id", id);
+    if (error) {
+      alert("Gagal mengubah status: " + error.message);
+      return;
+    }
     setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, status } : o)));
   }
 

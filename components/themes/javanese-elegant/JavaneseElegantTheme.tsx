@@ -5,20 +5,21 @@ import Image from "next/image";
 import QRCode from "qrcode";
 import { supabase } from "@/lib/supabaseClient";
 import type { Invitation, InvitationRsvp } from "@/lib/invitations";
-import { formatTanggalIndonesia } from "@/lib/invitations";
+import { formatTanggalIndonesia, eventTypeLabelEN } from "@/lib/invitations";
 
 // ============================================================
 // CSS di-scope ke class ".jv" (bukan :root/body/*) supaya tidak bocor ke
 // halaman lain di situs. Palet warna dasar tetap (gold/dark premium),
 // hanya --gold utama yang mengikuti accent_color dari data undangan.
 // ============================================================
-function ThemeStyles({ accent }: { accent: string }) {
+function ThemeStyles({ accent, ornamentUrl }: { accent: string; ornamentUrl: string | null }) {
   return (
     <style>{`
 .jv{
   --bg:#050504; --gold:${accent}; --gold2:#f1d9a4; --gold3:#8a6f3c;
   --text:#f3ead6; --muted:#b9ab8a; --line:rgba(205,164,94,.24);
   --shadow:0 24px 70px rgba(0,0,0,.55);
+  --jv-ornament:${ornamentUrl ? `url(${ornamentUrl})` : "none"};
   margin:0;background:radial-gradient(circle at 16% 6%,rgba(205,164,94,.09),transparent 26%),radial-gradient(circle at 84% 18%,rgba(205,164,94,.06),transparent 26%),var(--bg);
   color:var(--text); font-family:var(--font-sans-inv),ui-sans-serif,sans-serif; -webkit-font-smoothing:antialiased;
   position:relative; min-height:100vh; overflow-x:hidden;
@@ -30,10 +31,14 @@ function ThemeStyles({ accent }: { accent: string }) {
 .jv img{display:block;width:100%;height:100%;object-fit:cover}
 .jv a{text-decoration:none;color:inherit}
 .jv-shell{width:min(460px,100%);margin:0 auto;background:#070605;box-shadow:0 0 90px rgba(0,0,0,.55);overflow:hidden;position:relative}
+.jv-content-bg{position:absolute;inset:0;z-index:0;opacity:.24;filter:grayscale(.35) sepia(.12) contrast(1.05) brightness(.75);pointer-events:none}
 .jv-progress{position:fixed;top:0;left:0;height:2px;background:linear-gradient(90deg,var(--gold3),var(--gold2));z-index:200;width:0%;transition:width .1s linear}
 .jv-cover{position:fixed;inset:0;z-index:250;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px;background:radial-gradient(circle at 50% 30%,rgba(205,164,94,.14),transparent 40%),linear-gradient(160deg,#0b0a07,#141009 55%,#070605);transition:opacity .7s ease, transform .7s ease, visibility .7s ease;}
 .jv-cover.jv-hide{opacity:0;transform:translateY(-24px);visibility:hidden;pointer-events:none}
-.jv-cover .jv-frame{border:1px solid var(--line);border-radius:26px;padding:42px 28px;max-width:350px;background:radial-gradient(circle at 50% 0%,rgba(205,164,94,.07),transparent 60%),rgba(255,255,255,.015)}
+.jv-cover .jv-frame{border:1px solid var(--line);border-radius:26px;padding:42px 28px;max-width:350px;background:radial-gradient(circle at 50% 0%,rgba(205,164,94,.07),transparent 60%),rgba(255,255,255,.015);position:relative}
+.jv-cover .jv-frame::before,.jv-cover .jv-frame::after{content:"";position:absolute;top:-14px;width:52px;height:52px;background-image:var(--jv-ornament);background-size:contain;background-repeat:no-repeat;background-position:center;opacity:.85;pointer-events:none}
+.jv-cover .jv-frame::before{left:-14px}
+.jv-cover .jv-frame::after{right:-14px;transform:scaleX(-1)}
 .jv-kicker{text-align:center;text-transform:uppercase;letter-spacing:.2em;font-size:12.5px;color:#e0c07f;font-weight:600;font-family:var(--font-label),serif}
 .jv-to-label{font-size:12.5px;color:var(--muted);margin-top:20px;font-family:var(--font-label),serif;letter-spacing:.1em;text-transform:uppercase}
 .jv-to-name{font-family:var(--font-display),serif;font-size:21px;color:#fff0ca;margin-top:8px}
@@ -43,8 +48,12 @@ function ThemeStyles({ accent }: { accent: string }) {
 .jv-seal.jv-crack{animation:jvcrack .55s ease forwards}
 @keyframes jvcrack{0%{transform:scale(1)}35%{transform:scale(1.14) rotate(-4deg)}60%{transform:scale(.92) rotate(3deg)}100%{transform:scale(2.6);opacity:0}}
 .jv-tap-hint{font-size:12px;letter-spacing:.12em;color:var(--muted);margin-top:16px;text-transform:uppercase;font-family:var(--font-serif-alt),serif;font-weight:600}
-.jv-section{position:relative;padding:74px 22px 84px;border-bottom:1px solid rgba(205,164,94,.08);overflow:hidden;background-image:repeating-linear-gradient(135deg,rgba(205,164,94,.02) 0px,rgba(205,164,94,.02) 1px,transparent 1px,transparent 46px)}
+.jv-section{position:relative;z-index:1;padding:74px 22px 84px;border-bottom:1px solid rgba(205,164,94,.08);overflow:hidden;background-image:repeating-linear-gradient(135deg,rgba(205,164,94,.02) 0px,rgba(205,164,94,.02) 1px,transparent 1px,transparent 46px)}
 .jv-section.jv-full{min-height:88vh;display:flex;flex-direction:column;justify-content:center}
+.jv-section::before,.jv-section::after{content:"";position:absolute;top:20px;width:58px;height:58px;background-image:var(--jv-ornament);background-size:contain;background-repeat:no-repeat;background-position:center;opacity:.85;pointer-events:none;z-index:2}
+.jv-section::before{left:10px}
+.jv-section::after{right:10px;transform:scaleX(-1)}
+.jv-footnote{position:relative;z-index:1}
 .jv-title{text-align:center}
 .jv-title h2{margin:10px 0 0;font:600 clamp(28px,7vw,38px)/1.15 var(--font-display),serif;color:var(--gold2)}
 .jv-script{font-family:var(--font-script),cursive;font-weight:400;color:var(--gold2);letter-spacing:.01em}
@@ -208,7 +217,10 @@ function generateGuestCode(name: string) {
   const cleaned = (name || "Guest").replace(/[^A-Za-z]/g, "").toUpperCase();
   const a = cleaned[0] || "G";
   const b = cleaned[cleaned.length - 1] || "X";
-  return a + b + Math.floor(10 + Math.random() * 89);
+  // 2 huruf awal/akhir nama + 3 digit acak (~67.600 kombinasi per pasangan huruf)
+  // supaya risiko dua tamu dapat kode sama nyaris nol, bahkan untuk tamu ratusan orang.
+  const digits = Math.floor(100 + Math.random() * 900);
+  return a + b + digits;
 }
 
 function buildIcs(invitation: Invitation) {
@@ -266,11 +278,11 @@ export default function JavaneseElegantTheme({
   const sectionIds = useMemo(() => {
     const ids = ["home"];
     if (invitation.gallery.length > 0) ids.push("gallery");
-    ids.push("event");
-    if (primarySession?.address || primarySession?.maps_url) ids.push("location");
+    if (invitation.sessions.length > 0) ids.push("event");
+    if (primarySession?.location || primarySession?.address || primarySession?.maps_url) ids.push("location");
     ids.push("rsvp");
     return ids;
-  }, [invitation.gallery.length, primarySession]);
+  }, [invitation.gallery.length, invitation.sessions.length, primarySession]);
 
   useEffect(() => {
     const onScroll = () => {
@@ -381,7 +393,10 @@ export default function JavaneseElegantTheme({
 
   async function submitRsvp(e: React.FormEvent) {
     e.preventDefault();
-    if (!supabase) return;
+    if (!supabase) {
+      setRsvpStatus("error");
+      return;
+    }
     setRsvpStatus("loading");
     const code = attendance === "hadir" ? generateGuestCode(rsvpName) : null;
     const { data, error } = await supabase
@@ -437,21 +452,21 @@ export default function JavaneseElegantTheme({
   const navItems = [
     { id: "home", icon: "⌂", label: "Home" },
     ...(invitation.gallery.length > 0 ? [{ id: "gallery", icon: "▦", label: "Galeri" }] : []),
-    { id: "event", icon: "◷", label: "Acara" },
-    ...(primarySession?.address || primarySession?.maps_url ? [{ id: "location", icon: "⌖", label: "Lokasi" }] : []),
+    ...(invitation.sessions.length > 0 ? [{ id: "event", icon: "◷", label: "Acara" }] : []),
+    ...(primarySession?.location || primarySession?.address || primarySession?.maps_url ? [{ id: "location", icon: "⌖", label: "Lokasi" }] : []),
     { id: "rsvp", icon: "✓", label: "RSVP" },
   ];
 
   return (
     <div className="jv">
-      <ThemeStyles accent={accent} />
+      <ThemeStyles accent={accent} ornamentUrl={invitation.ornament_url} />
 
       <div className="jv-progress" id="jv-progress-bar" />
 
       {/* ---------- COVER ---------- */}
       <div className={`jv-cover ${opened ? "jv-hide" : ""}`}>
         <div className="jv-frame jv-reveal jv-visible jv-frame-corners">
-          <div className="jv-kicker">The Wedding Invitation</div>
+          <div className="jv-kicker">{eventTypeLabelEN[invitation.event_type]} Invitation</div>
           <div className="jv-script" style={{ fontSize: 32, marginTop: 10 }}>
             {invitation.groom_name} &amp; {invitation.bride_name}
           </div>
@@ -473,6 +488,11 @@ export default function JavaneseElegantTheme({
       {invitation.music_url && <audio ref={audioElRef} src={invitation.music_url} loop preload="none" />}
 
       <div className="jv-shell">
+        {invitation.background_photo_url && (
+          <div className="jv-content-bg" aria-hidden="true">
+            <Image src={invitation.background_photo_url} alt="" fill sizes="460px" style={{ objectFit: "cover" }} />
+          </div>
+        )}
         {/* ---------- HERO ---------- */}
         <section className="jv-section jv-full jv-hero" id="home">
           {invitation.cover_photo_url && (
@@ -480,7 +500,7 @@ export default function JavaneseElegantTheme({
               <Image src={invitation.cover_photo_url} alt="" fill sizes="460px" style={{ objectFit: "cover", filter: "saturate(.85) brightness(.55)" }} priority />
             </div>
           )}
-          <div className="jv-eyebrow jv-reveal">The Wedding Of</div>
+          <div className="jv-eyebrow jv-reveal">{eventTypeLabelEN[invitation.event_type]} Of</div>
           <h1 className="jv-h1 jv-reveal">
             {invitation.groom_name}
             <span className="jv-amp">&amp;</span>
@@ -586,30 +606,30 @@ export default function JavaneseElegantTheme({
         )}
 
         {/* ---------- ACARA ---------- */}
-        <section className="jv-section" id="event">
-          <div className="jv-title jv-reveal">
-            <div className="jv-kicker">Save The Date</div>
-            <h2 className="jv-script" style={{ fontSize: 38 }}>Waktu Acara</h2>
-          </div>
-          <div className="jv-ornament jv-reveal" />
-          {invitation.sessions.map((s, i) => (
-            <div key={i} className="jv-event-card jv-reveal jv-frame-corners">
-              <div className="jv-icon">{i === 0 ? "💍" : "🥂"}</div>
-              <h3>{s.label.toUpperCase()}</h3>
-              <p>{formatTanggalIndonesia(s.date)}</p>
-              <p>{s.time_start}{s.time_end ? ` – ${s.time_end}` : ""} WIB</p>
-              <p>{s.location}{s.address ? <><br />{s.address}</> : null}</p>
+        {invitation.sessions.length > 0 && (
+          <section className="jv-section" id="event">
+            <div className="jv-title jv-reveal">
+              <div className="jv-kicker">Save The Date</div>
+              <h2 className="jv-script" style={{ fontSize: 38 }}>Waktu Acara</h2>
             </div>
-          ))}
-          {invitation.sessions.length > 0 && (
+            <div className="jv-ornament jv-reveal" />
+            {invitation.sessions.map((s, i) => (
+              <div key={i} className="jv-event-card jv-reveal jv-frame-corners">
+                <div className="jv-icon">{i === 0 ? "💍" : "🥂"}</div>
+                <h3>{s.label.toUpperCase()}</h3>
+                <p>{formatTanggalIndonesia(s.date)}</p>
+                <p>{s.time_start}{s.time_end ? ` – ${s.time_end}` : ""} WIB</p>
+                <p>{s.location}{s.address ? <><br />{s.address}</> : null}</p>
+              </div>
+            ))}
             <button className="jv-btn-gold jv-reveal" style={{ marginTop: 16 }} onClick={addToCalendar}>
               ＋ Tambahkan ke Kalender
             </button>
-          )}
-        </section>
+          </section>
+        )}
 
         {/* ---------- LOKASI ---------- */}
-        {(primarySession?.address || primarySession?.maps_url) && (
+        {(primarySession?.location || primarySession?.address || primarySession?.maps_url) && (
           <section className="jv-section" id="location">
             <div className="jv-title jv-reveal">
               <div className="jv-kicker">Venue</div>
@@ -635,6 +655,42 @@ export default function JavaneseElegantTheme({
           </section>
         )}
 
+        {/* ---------- TANDA KASIH ---------- */}
+        {invitation.gift_info.length > 0 && (
+          <section className="jv-section" id="gift">
+            <div className="jv-title jv-reveal">
+              <div className="jv-kicker">With Blessings</div>
+              <h2 className="jv-script" style={{ fontSize: 38 }}>Tanda Kasih</h2>
+            </div>
+            <div className="jv-ornament jv-reveal" />
+            <p className="jv-copy jv-reveal" style={{ marginBottom: 8 }}>
+              Doa restu Anda adalah hadiah terbaik. Jika ingin memberi tanda kasih,
+              kami sediakan juga opsi berikut.
+            </p>
+            {invitation.gift_info.map((g, i) => (
+              <div key={i} className="jv-event-card jv-reveal jv-frame-corners">
+                <h3>{g.label.toUpperCase()}</h3>
+                <p style={{ fontFamily: "var(--font-display)", fontSize: 20, letterSpacing: "0.04em", color: "var(--gold2)" }}>
+                  {g.number}
+                </p>
+                <p>a.n {g.holder}</p>
+                <div className="jv-btn-row" style={{ marginTop: 10 }}>
+                  <button
+                    type="button"
+                    className="jv-btn-ghost"
+                    onClick={() => {
+                      navigator.clipboard.writeText(g.number);
+                      showToast("Nomor disalin");
+                    }}
+                  >
+                    Salin Nomor
+                  </button>
+                </div>
+              </div>
+            ))}
+          </section>
+        )}
+
         {/* ---------- RSVP + UCAPAN ---------- */}
         <section className="jv-section" id="rsvp">
           <div className="jv-title jv-reveal">
@@ -657,7 +713,7 @@ export default function JavaneseElegantTheme({
               </div>
               {passInfo && (
                 <div className="jv-pass jv-frame-corners">
-                  <div className="jv-kicker">Wedding Guest Pass</div>
+                  <div className="jv-kicker">{invitation.event_type === "pernikahan" ? "Wedding" : eventTypeLabelEN[invitation.event_type].replace("The ", "")} Guest Pass</div>
                   <div className="jv-ornament" />
                   <div style={{ fontWeight: 600, fontFamily: "var(--font-display)" }}>{passInfo.name}</div>
                   <div className="jv-code">{passInfo.code}</div>

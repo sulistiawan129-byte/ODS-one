@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabaseBrowser";
 import type { Invitation, InvitationGuest, InvitationRsvp } from "@/lib/invitations";
+import { eventTypeLabelID } from "@/lib/invitations";
 
 export default function TamuClient({ invitationId }: { invitationId: string }) {
   const [invitation, setInvitation] = useState<Invitation | null>(null);
@@ -36,11 +37,15 @@ export default function TamuClient({ invitationId }: { invitationId: string }) {
     e.preventDefault();
     if (!newGuest.name.trim()) return;
     const supabase = supabaseBrowser();
-    await supabase.from("invitation_guests").insert({
+    const { error } = await supabase.from("invitation_guests").insert({
       invitation_id: invitationId,
       name: newGuest.name,
       phone: newGuest.phone || null,
     });
+    if (error) {
+      alert("Gagal menambah tamu: " + error.message);
+      return;
+    }
     setNewGuest({ name: "", phone: "" });
     load();
   }
@@ -54,14 +59,22 @@ export default function TamuClient({ invitationId }: { invitationId: string }) {
       const [name, phone] = line.split(",").map((s) => s.trim());
       return { invitation_id: invitationId, name, phone: phone || null };
     });
-    await supabase.from("invitation_guests").insert(rows);
+    const { error } = await supabase.from("invitation_guests").insert(rows);
+    if (error) {
+      alert("Gagal menambah tamu: " + error.message);
+      return;
+    }
     setBulkText("");
     load();
   }
 
   async function removeGuest(id: string) {
     const supabase = supabaseBrowser();
-    await supabase.from("invitation_guests").delete().eq("id", id);
+    const { error } = await supabase.from("invitation_guests").delete().eq("id", id);
+    if (error) {
+      alert("Gagal menghapus tamu: " + error.message);
+      return;
+    }
     load();
   }
 
@@ -71,27 +84,40 @@ export default function TamuClient({ invitationId }: { invitationId: string }) {
 
   function waMessage(guest: InvitationGuest) {
     if (!invitation) return "";
-    const text = `Assalamu'alaikum Bapak/Ibu/Saudara/i ${guest.name},\n\nDengan hormat kami mengundang untuk hadir di acara pernikahan kami:\n${invitation.groom_name} & ${invitation.bride_name}\n\nBerikut undangan digital kami, mohon kehadiran & doa restunya 🙏\n${guestLink(guest.name)}`;
+    const jenis = eventTypeLabelID[invitation.event_type] || "acara";
+    const text = `Assalamu'alaikum Bapak/Ibu/Saudara/i ${guest.name},\n\nDengan hormat kami mengundang untuk hadir di acara ${jenis} kami:\n${invitation.groom_name} & ${invitation.bride_name}\n\nBerikut undangan digital kami, mohon kehadiran & doa restunya 🙏\n${guestLink(guest.name)}`;
     return encodeURIComponent(text);
   }
 
   function waLink(guest: InvitationGuest) {
-    const phone = guest.phone ? guest.phone.replace(/[^0-9]/g, "").replace(/^0/, "62") : "";
-    return phone ? `https://wa.me/${phone}?text=${waMessage(guest)}` : `https://wa.me/?text=${waMessage(guest)}`;
+    let clean = guest.phone ? guest.phone.replace(/[^0-9]/g, "") : "";
+    if (clean) {
+      if (clean.startsWith("0")) clean = "62" + clean.slice(1);
+      else if (!clean.startsWith("62")) clean = "62" + clean;
+    }
+    return clean ? `https://wa.me/${clean}?text=${waMessage(guest)}` : `https://wa.me/?text=${waMessage(guest)}`;
   }
 
   async function markNotified(id: string, notified: boolean) {
     const supabase = supabaseBrowser();
-    await supabase.from("invitation_guests").update({ notified }).eq("id", id);
+    const { error } = await supabase.from("invitation_guests").update({ notified }).eq("id", id);
+    if (error) {
+      alert("Gagal menyimpan status kirim: " + error.message);
+      return;
+    }
     setGuests((prev) => prev.map((g) => (g.id === id ? { ...g, notified } : g)));
   }
 
   async function toggleCheckedIn(id: string, checked: boolean) {
     const supabase = supabaseBrowser();
-    await supabase
+    const { error } = await supabase
       .from("invitation_rsvps")
       .update({ checked_in: checked, checked_in_at: checked ? new Date().toISOString() : null })
       .eq("id", id);
+    if (error) {
+      alert("Gagal menyimpan status check-in: " + error.message);
+      return;
+    }
     setRsvps((prev) => prev.map((r) => (r.id === id ? { ...r, checked_in: checked } : r)));
   }
 
