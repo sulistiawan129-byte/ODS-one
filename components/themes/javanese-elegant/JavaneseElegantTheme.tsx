@@ -31,11 +31,14 @@ function ThemeStyles({ accent, ornamentUrl }: { accent: string; ornamentUrl: str
 .jv img{display:block;width:100%;height:100%;object-fit:cover}
 .jv a{text-decoration:none;color:inherit}
 .jv-shell{width:min(460px,100%);margin:0 auto;background:#070605;box-shadow:0 0 90px rgba(0,0,0,.55);overflow:hidden;position:relative}
+.jv-shell::after{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;box-shadow:inset 0 0 120px rgba(0,0,0,.55),inset 0 0 40px rgba(0,0,0,.35)}
 .jv-content-bg{position:absolute;inset:0;z-index:0;opacity:.24;filter:grayscale(.35) sepia(.12) contrast(1.05) brightness(.75);pointer-events:none}
 .jv-progress{position:fixed;top:0;left:0;height:2px;background:linear-gradient(90deg,var(--gold3),var(--gold2));z-index:200;width:0%;transition:width .1s linear}
-.jv-cover{position:fixed;inset:0;z-index:250;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px;background:radial-gradient(circle at 50% 30%,rgba(205,164,94,.14),transparent 40%),linear-gradient(160deg,#0b0a07,#141009 55%,#070605);transition:opacity .7s ease, transform .7s ease, visibility .7s ease;}
+.jv-cover{position:fixed;inset:0;z-index:250;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px;background:radial-gradient(circle at 50% 30%,rgba(205,164,94,.14),transparent 40%),linear-gradient(160deg,#0b0a07,#141009 55%,#070605);transition:opacity .7s ease, transform .7s ease, visibility .7s ease;overflow:hidden}
 .jv-cover.jv-hide{opacity:0;transform:translateY(-24px);visibility:hidden;pointer-events:none}
-.jv-cover .jv-frame{border:1px solid var(--line);border-radius:26px;padding:42px 28px;max-width:350px;background:radial-gradient(circle at 50% 0%,rgba(205,164,94,.07),transparent 60%),rgba(255,255,255,.015);position:relative}
+.jv-cover-bg{position:absolute;inset:0;z-index:0}
+.jv-cover-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,rgba(5,4,3,.35),rgba(5,4,3,.88) 78%),linear-gradient(180deg,rgba(5,4,3,.55),rgba(5,4,3,.4) 40%,rgba(5,4,3,.82))}
+.jv-cover .jv-frame{border:1px solid var(--line);border-radius:26px;padding:42px 28px;max-width:350px;background:linear-gradient(180deg,rgba(10,8,6,.55),rgba(10,8,6,.7));backdrop-filter:blur(6px);position:relative;z-index:1;box-shadow:0 30px 70px -20px rgba(0,0,0,.7)}
 .jv-cover .jv-frame::before,.jv-cover .jv-frame::after{content:"";position:absolute;top:-14px;width:52px;height:52px;background-image:var(--jv-ornament);background-size:contain;background-repeat:no-repeat;background-position:center;opacity:.85;pointer-events:none}
 .jv-cover .jv-frame::before{left:-14px}
 .jv-cover .jv-frame::after{right:-14px;transform:scaleX(-1)}
@@ -137,7 +140,8 @@ function ThemeStyles({ accent, ornamentUrl }: { accent: string; ornamentUrl: str
 .jv-closebox{position:absolute;top:12px;right:12px;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:rgba(10,9,7,.8);color:var(--gold2);z-index:2}
 .jv-lb-nav{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:rgba(10,9,7,.7);color:var(--gold2);z-index:2}
 .jv-lb-prev{left:8px}.jv-lb-next{right:8px}
-.jv-event-card{margin-top:16px;padding:22px 20px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,rgba(205,164,94,.06),rgba(255,255,255,.01))}
+.jv-event-card{margin-top:16px;padding:22px 20px;border-radius:18px;position:relative;background:linear-gradient(180deg,rgba(205,164,94,.08),rgba(255,255,255,.015));box-shadow:0 18px 40px -20px rgba(0,0,0,.6);isolation:isolate}
+.jv-event-card::before{content:"";position:absolute;inset:0;border-radius:18px;padding:1px;background:linear-gradient(135deg,rgba(205,164,94,.55),rgba(205,164,94,.08) 40%,rgba(205,164,94,.35));-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
 .jv-event-card h3{text-align:center;color:#e4bd68;letter-spacing:.12em;font-size:14.5px;font-family:var(--font-label),serif;font-weight:600}
 .jv-event-card p{text-align:center;color:#d6c7a3;font-size:14.5px;line-height:1.75;margin:5px 0;font-family:var(--font-serif-alt),serif;font-weight:500}
 .jv-icon{width:52px;height:52px;border-radius:50%;border:1px solid var(--gold3);display:grid;place-items:center;margin:0 auto 12px;color:var(--gold2);font-size:20px}
@@ -465,6 +469,11 @@ export default function JavaneseElegantTheme({
 
       {/* ---------- COVER ---------- */}
       <div className={`jv-cover ${opened ? "jv-hide" : ""}`}>
+        {invitation.cover_photo_url && (
+          <div className="jv-cover-bg" aria-hidden="true">
+            <Image src={invitation.cover_photo_url} alt="" fill sizes="460px" style={{ objectFit: "cover" }} priority />
+          </div>
+        )}
         <div className="jv-frame jv-reveal jv-visible jv-frame-corners">
           <div className="jv-kicker">{eventTypeLabelEN[invitation.event_type]} Invitation</div>
           <div className="jv-script" style={{ fontSize: 32, marginTop: 10 }}>
@@ -614,7 +623,7 @@ export default function JavaneseElegantTheme({
             </div>
             <div className="jv-ornament jv-reveal" />
             {invitation.sessions.map((s, i) => (
-              <div key={i} className="jv-event-card jv-reveal jv-frame-corners">
+              <div key={i} className="jv-event-card jv-reveal">
                 <div className="jv-icon">{i === 0 ? "💍" : "🥂"}</div>
                 <h3>{s.label.toUpperCase()}</h3>
                 <p>{formatTanggalIndonesia(s.date)}</p>
@@ -636,7 +645,7 @@ export default function JavaneseElegantTheme({
               <h2 className="jv-script" style={{ fontSize: 38 }}>Lokasi Acara</h2>
             </div>
             <div className="jv-ornament jv-reveal" />
-            <div className="jv-event-card jv-reveal jv-frame-corners">
+            <div className="jv-event-card jv-reveal">
               <h3>{primarySession.location?.toUpperCase()}</h3>
               {primarySession.address && <p>{primarySession.address}</p>}
             </div>
@@ -668,7 +677,7 @@ export default function JavaneseElegantTheme({
               kami sediakan juga opsi berikut.
             </p>
             {invitation.gift_info.map((g, i) => (
-              <div key={i} className="jv-event-card jv-reveal jv-frame-corners">
+              <div key={i} className="jv-event-card jv-reveal">
                 <h3>{g.label.toUpperCase()}</h3>
                 <p style={{ fontFamily: "var(--font-display)", fontSize: 20, letterSpacing: "0.04em", color: "var(--gold2)" }}>
                   {g.number}
