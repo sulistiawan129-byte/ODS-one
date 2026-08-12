@@ -4,6 +4,7 @@ import { supabaseServer } from "@/lib/supabaseServer";
 
 const navItems = [
   { href: "/admin", label: "Dashboard", icon: "▤" },
+  { href: "/admin/undangan", label: "Undangan Digital", icon: "✦" },
   { href: "/admin/produk", label: "Produk", icon: "◆" },
   { href: "/admin/layanan", label: "Layanan", icon: "☰" },
   { href: "/admin/galeri", label: "Galeri", icon: "▦" },

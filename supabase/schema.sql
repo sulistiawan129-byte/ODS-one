@@ -240,3 +240,104 @@ grant select, insert, update, delete
 grant usage on schema storage to anon, authenticated;
 grant select on storage.objects to anon, authenticated;
 grant insert, update, delete on storage.objects to authenticated;
+
+-- ============================================================
+-- SISTEM PRODUKSI UNDANGAN DIGITAL
+-- Tabel untuk fitur pembuatan undangan digital di Admin Dashboard.
+-- ============================================================
+
+-- ---------- INVITATIONS (Undangan) ----------
+create table if not exists public.invitations (
+  id uuid primary key default gen_random_uuid(),
+  slug text unique not null,
+  theme text not null default 'javanese-elegant',
+  event_type text not null default 'pernikahan' check (event_type in ('pernikahan','khitan','ulang_tahun','lainnya')),
+
+  groom_name text not null,
+  groom_full_name text,
+  groom_parents text,
+  bride_name text not null,
+  bride_full_name text,
+  bride_parents text,
+
+  accent_color text not null default '#B8860B',
+  cover_photo_url text,
+  gallery jsonb not null default '[]'::jsonb,
+  love_story jsonb not null default '[]'::jsonb,
+  sessions jsonb not null default '[]'::jsonb,
+  music_url text,
+  gift_info jsonb not null default '[]'::jsonb,
+
+  is_published boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.invitations enable row level security;
+
+drop policy if exists "Public can read published invitations" on public.invitations;
+create policy "Public can read published invitations"
+  on public.invitations for select
+  using (is_published = true);
+
+drop policy if exists "Authenticated can manage invitations" on public.invitations;
+create policy "Authenticated can manage invitations"
+  on public.invitations for all
+  using (auth.role() = 'authenticated')
+  with check (auth.role() = 'authenticated');
+
+-- ---------- INVITATION GUESTS (daftar tamu privat utk broadcast WA) ----------
+create table if not exists public.invitation_guests (
+  id uuid primary key default gen_random_uuid(),
+  invitation_id uuid not null references public.invitations(id) on delete cascade,
+  name text not null,
+  phone text,
+  notified boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+alter table public.invitation_guests enable row level security;
+
+-- Sengaja TIDAK ada policy publik sama sekali di tabel ini — daftar tamu
+-- (termasuk nomor HP) hanya boleh diakses tim admin yang login.
+drop policy if exists "Authenticated can manage invitation guests" on public.invitation_guests;
+create policy "Authenticated can manage invitation guests"
+  on public.invitation_guests for all
+  using (auth.role() = 'authenticated')
+  with check (auth.role() = 'authenticated');
+
+-- ---------- INVITATION RSVPS (buku tamu publik) ----------
+create table if not exists public.invitation_rsvps (
+  id uuid primary key default gen_random_uuid(),
+  invitation_id uuid not null references public.invitations(id) on delete cascade,
+  name text not null,
+  attendance text not null check (attendance in ('hadir','tidak_hadir','ragu')),
+  guest_count int not null default 1,
+  message text,
+  created_at timestamptz not null default now()
+);
+
+alter table public.invitation_rsvps enable row level security;
+
+drop policy if exists "Public can submit rsvp" on public.invitation_rsvps;
+create policy "Public can submit rsvp"
+  on public.invitation_rsvps for insert
+  with check (true);
+
+drop policy if exists "Public can read rsvp for guestbook" on public.invitation_rsvps;
+create policy "Public can read rsvp for guestbook"
+  on public.invitation_rsvps for select
+  using (true);
+
+drop policy if exists "Authenticated can manage rsvp" on public.invitation_rsvps;
+create policy "Authenticated can manage rsvp"
+  on public.invitation_rsvps for all
+  using (auth.role() = 'authenticated')
+  with check (auth.role() = 'authenticated');
+
+grant select, insert, update, delete
+  on public.invitations, public.invitation_guests, public.invitation_rsvps
+  to authenticated;
+
+grant select on public.invitations to anon;
+grant select, insert on public.invitation_rsvps to anon;

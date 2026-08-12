@@ -8,6 +8,10 @@ otomatis via **Gmail**, siap deploy ke **Vercel** lewat **GitHub**.
 ## Fitur
 
 - 6 halaman publik: Beranda, Produk, Layanan, Galeri, Form Pemesanan, Kontak
+- **Sistem Produksi Undangan Digital** di `/admin/undangan` — tim bisa
+  bikin undangan digital (tema Elegan Jawa), tiap undangan dapat link
+  publik sendiri (`/u/nama-slug`), lengkap dengan RSVP, buku tamu, dan
+  generator broadcast WhatsApp personal per tamu
 - **Admin Dashboard** di `/admin` — login, lalu kelola Produk, Layanan,
   Galeri (upload foto), Pesanan masuk, Pesan Kontak, dan Pengaturan
   (nama situs, WhatsApp, email, alamat) — semua tersinkron langsung ke
@@ -166,6 +170,28 @@ Buka `/admin`, login pakai akun yang dibuat di langkah 2. Menu yang tersedia:
 Semua perubahan **langsung tampil di website** tanpa perlu push ke GitHub
 atau deploy ulang — karena datanya diambil langsung dari Supabase setiap
 kali halaman dibuka.
+
+## 9. Cara Bikin Undangan Digital
+
+1. Buka `/admin/undangan` → **Buat Undangan Baru**.
+2. Isi data mempelai, waktu &amp; tempat acara, foto sampul &amp; galeri,
+   kisah cinta (opsional), dan info amplop digital (opsional).
+3. Link undangan (slug) otomatis dibuat dari nama mempelai — bisa diedit
+   manual kalau mau alamat yang lebih pendek.
+4. Simpan → centang **Publikasikan** → undangan langsung bisa diakses di
+   `namawebsite-anda.com/u/nama-slug`.
+5. Buka menu **Tamu &amp; WA** untuk tambah daftar tamu (satu-satu atau
+   sekaligus banyak), lalu klik **Kirim WA** di tiap tamu — pesan sudah
+   otomatis terisi nama tamu dan link undangan pribadi mereka
+   (`/u/slug?to=NamaTamu`), tinggal klik kirim di WhatsApp.
+6. Pantau siapa saja yang sudah konfirmasi kehadiran di tab **RSVP Masuk**
+   pada halaman yang sama.
+
+**Menambah tema baru:** setiap tema adalah 1 folder di
+`components/themes/nama-tema/` (komponen React + `theme.config.ts`) plus
+aset visualnya di `public/themes/nama-tema/`. Setelah folder tema baru
+siap, daftarkan di `components/themes/registry.tsx` supaya muncul sebagai
+pilihan di form admin.
 
 ## Teknologi
 

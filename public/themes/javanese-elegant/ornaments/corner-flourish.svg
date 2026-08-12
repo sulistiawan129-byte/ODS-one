@@ -1,0 +1,14 @@
+<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" fill="none">
+  <g stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+    <path d="M10 190 C10 110, 40 40, 120 20" />
+    <path d="M10 190 C60 185, 130 165, 165 110" />
+    <path d="M120 20 C130 35, 128 55, 110 62" />
+    <path d="M110 62 C95 58, 85 42, 92 26" />
+    <circle cx="120" cy="20" r="4" fill="currentColor" stroke="none" />
+    <path d="M165 110 C178 105, 188 90, 184 72" />
+    <path d="M184 72 C170 78, 156 72, 155 56" />
+    <circle cx="165" cy="110" r="4" fill="currentColor" stroke="none" />
+    <path d="M45 150 C58 140, 62 122, 50 108 C40 122, 36 140, 45 150 Z" />
+    <path d="M95 95 C106 86, 108 70, 98 58 C88 70, 85 86, 95 95 Z" />
+  </g>
+</svg>
