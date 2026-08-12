@@ -46,12 +46,29 @@ function ThemeStyles({ accent }: { accent: string }) {
 .jv-section{position:relative;padding:74px 22px 84px;border-bottom:1px solid rgba(205,164,94,.08);overflow:hidden;background-image:repeating-linear-gradient(135deg,rgba(205,164,94,.02) 0px,rgba(205,164,94,.02) 1px,transparent 1px,transparent 46px)}
 .jv-section.jv-full{min-height:88vh;display:flex;flex-direction:column;justify-content:center}
 .jv-title{text-align:center}
-.jv-title h2{margin:10px 0 0;font:600 34px/1.15 var(--font-display),serif;color:var(--gold2)}
-.jv-script{font-family:var(--font-script),cursive;font-weight:400;color:var(--gold2)}
+.jv-title h2{margin:10px 0 0;font:600 clamp(28px,7vw,38px)/1.15 var(--font-display),serif;color:var(--gold2)}
+.jv-script{font-family:var(--font-script),cursive;font-weight:400;color:var(--gold2);letter-spacing:.01em}
 .jv-ornament{width:190px;height:24px;margin:20px auto;background-repeat:no-repeat;background-position:center;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='190' height='24' viewBox='0 0 190 24'><line x1='0' y1='12' x2='72' y2='12' stroke='%23cda45e' stroke-width='1' opacity='0.55'/><line x1='118' y1='12' x2='190' y2='12' stroke='%23cda45e' stroke-width='1' opacity='0.55'/><path d='M83 12 C87 4 95 4 95 12 C95 4 103 4 107 12 C103 20 95 20 95 12 C95 20 87 20 83 12 Z' fill='%23cda45e' opacity='0.85'/><circle cx='95' cy='12' r='1.6' fill='%23050403'/></svg>")}
-.jv-copy{color:#dcceac;font-size:16px;line-height:1.85;text-align:center;font-family:var(--font-serif-alt),serif;font-weight:500}
+.jv-copy{color:#dcceac;font-size:clamp(14.5px,3.6vw,16.5px);line-height:1.9;text-align:center;font-family:var(--font-serif-alt),serif;font-weight:500;letter-spacing:.005em}
 .jv-reveal{opacity:0;transform:translateY(24px);transition:.8s cubic-bezier(.2,.7,.2,1)}
 .jv-reveal.jv-visible{opacity:1;transform:none}
+.jv-countdown .jv-count:nth-child(1){transition-delay:0s}
+.jv-countdown .jv-count:nth-child(2){transition-delay:.08s}
+.jv-countdown .jv-count:nth-child(3){transition-delay:.16s}
+.jv-countdown .jv-count:nth-child(4){transition-delay:.24s}
+.jv-gallery .jv-photo:nth-child(1){transition-delay:0s}
+.jv-gallery .jv-photo:nth-child(2){transition-delay:.08s}
+.jv-gallery .jv-photo:nth-child(3){transition-delay:.16s}
+.jv-gallery .jv-photo:nth-child(4){transition-delay:.24s}
+.jv-gallery .jv-photo:nth-child(5){transition-delay:.32s}
+.jv-gallery .jv-photo:nth-child(6){transition-delay:.4s}
+.jv-timeline .jv-story:nth-child(1){transition-delay:0s}
+.jv-timeline .jv-story:nth-child(2){transition-delay:.12s}
+.jv-timeline .jv-story:nth-child(3){transition-delay:.24s}
+.jv-timeline .jv-story:nth-child(4){transition-delay:.36s}
+.jv-choice-grid .jv-choice:nth-child(1){transition-delay:0s}
+.jv-choice-grid .jv-choice:nth-child(2){transition-delay:.06s}
+.jv-choice-grid .jv-choice:nth-child(3){transition-delay:.12s}
 .jv-frame-corners{position:relative}
 .jv-frame-corners::before,.jv-frame-corners::after{content:'';position:absolute;width:26px;height:26px;background-repeat:no-repeat;opacity:.85;pointer-events:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'><path d='M1 25 C1 12 8 3 24 1' stroke='%23cda45e' stroke-width='1' fill='none' opacity='0.65'/><circle cx='24' cy='1' r='1.8' fill='%23cda45e' opacity='0.75'/></svg>")}
 .jv-frame-corners::before{top:8px;left:8px}
@@ -60,10 +77,10 @@ function ThemeStyles({ accent }: { accent: string }) {
 .jv-hero-bg{position:absolute;inset:0;z-index:0}
 .jv-hero-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,4,3,.35),rgba(5,4,3,.92) 78%,#050403),radial-gradient(circle at 50% 26%,rgba(205,164,94,.12),transparent 40%);}
 .jv-hero>*:not(.jv-hero-bg){position:relative;z-index:1}
-.jv-eyebrow{font-family:var(--font-label),serif;font-size:12.5px;letter-spacing:.28em;color:#e9d4a4;text-transform:uppercase}
-.jv-h1{margin:16px 0 0;font:500 56px/1.05 var(--font-script),cursive;color:var(--gold2);text-shadow:0 0 24px rgba(205,164,94,.25)}
-.jv-h1 .jv-amp{display:block;font-size:22px;margin:8px 0;color:#d3ad5c;font-family:var(--font-display),serif;font-style:italic}
-.jv-date{margin:20px 0 0;color:#efd799;letter-spacing:.14em;font-size:14px;font-family:var(--font-serif-alt),serif;font-weight:600}
+.jv-eyebrow{font-family:var(--font-label),serif;font-size:clamp(11px,3vw,12.5px);letter-spacing:.32em;color:#e9d4a4;text-transform:uppercase}
+.jv-h1{margin:16px 0 0;font:500 clamp(40px,13vw,58px)/1.05 var(--font-script),cursive;color:var(--gold2);text-shadow:0 0 24px rgba(205,164,94,.25)}
+.jv-h1 .jv-amp{display:block;font-size:clamp(18px,5vw,23px);margin:8px 0;color:#d3ad5c;font-family:var(--font-display),serif;font-style:italic;letter-spacing:.02em}
+.jv-date{margin:20px 0 0;color:#efd799;letter-spacing:.16em;font-size:13.5px;font-family:var(--font-serif-alt),serif;font-weight:600}
 .jv-countdown{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:22px 0}
 .jv-count{padding:12px 4px;border:1px solid var(--line);border-radius:10px;text-align:center;background:rgba(11,9,7,.55)}
 .jv-count strong{display:block;color:var(--gold2);font:600 22px var(--font-display),serif}
@@ -88,15 +105,26 @@ function ThemeStyles({ accent }: { accent: string }) {
 .jv-story .jv-dot{position:absolute;left:9px;top:2px;width:19px;height:19px;border-radius:50%;background:#0b0906;border:1px solid var(--gold)}
 .jv-story h4{margin:0;color:#e7c36e;font-family:var(--font-display),serif;font-weight:500;font-size:15.5px}
 .jv-story p{margin:8px 0 0;color:#c2b291;font-size:14px;line-height:1.7;font-family:var(--font-serif-alt),serif;font-weight:500}
-.jv-gallery{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:150px;gap:9px;margin-top:22px}
-.jv-photo{border-radius:16px;overflow:hidden;border:1px solid var(--line);position:relative;cursor:pointer}
-.jv-photo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(0,0,0,.75))}
-.jv-photo.jv-big{grid-column:span 2;grid-row:span 2;height:309px}
-.jv-photo.jv-tall{grid-row:span 2;height:309px}
-.jv-lightbox{position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:290;display:none;align-items:center;justify-content:center;padding:22px}
-.jv-lightbox.jv-show{display:flex}
-.jv-lightbox-card{width:min(400px,100%);border-radius:20px;overflow:hidden;border:1px solid var(--gold3);position:relative;box-shadow:var(--shadow);background:#0c0a08}
-.jv-lb-img-wrap{position:relative;width:100%;height:60vh;background:#0c0a08}
+.jv-gallery{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:24px}
+.jv-photo{border-radius:18px;overflow:hidden;border:1px solid var(--line);position:relative;cursor:pointer;box-shadow:0 14px 30px -14px rgba(0,0,0,.5)}
+.jv-photo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(0,0,0,.7));z-index:1;opacity:.6;transition:opacity .4s ease}
+.jv-photo:hover::after{opacity:.85}
+.jv-photo::before{content:"⤢";position:absolute;top:10px;right:10px;z-index:2;width:26px;height:26px;border-radius:50%;background:rgba(5,4,3,.55);border:1px solid rgba(255,255,255,.18);color:#f1d9a4;font-size:12px;display:flex;align-items:center;justify-content:center;opacity:0;transform:scale(.7);transition:.3s ease}
+.jv-photo:hover::before{opacity:1;transform:scale(1)}
+.jv-photo-img{transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+.jv-photo:hover .jv-photo-img{transform:scale(1.08)}
+.jv-photo.jv-hero-shot{grid-column:1/-1;height:230px}
+.jv-photo.jv-mini{height:150px}
+.jv-lightbox{position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:290;display:flex;align-items:center;justify-content:center;padding:22px;opacity:0;visibility:hidden;transition:opacity .35s ease,visibility .35s ease;}
+.jv-lightbox.jv-show{opacity:1;visibility:visible}
+.jv-lightbox-card{width:min(400px,100%);border-radius:20px;overflow:hidden;border:1px solid var(--gold3);position:relative;box-shadow:var(--shadow);background:#0c0a08;transform:scale(.94);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.jv-lightbox.jv-show .jv-lightbox-card{transform:scale(1)}
+.jv-lb-img-wrap{position:relative;width:100%;height:60vh;background:#0c0a08;overflow:hidden}
+.jv-lb-fade{position:absolute;inset:0;animation:jvLbFade .4s ease}
+@keyframes jvLbFade{from{opacity:0;transform:scale(1.03)}to{opacity:1;transform:scale(1)}}
+.jv-lb-dots{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:6px;z-index:2}
+.jv-lb-dots span{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.3);transition:.3s}
+.jv-lb-dots span.jv-dot-active{background:var(--gold2);width:16px;border-radius:4px}
 .jv-closebox{position:absolute;top:12px;right:12px;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:rgba(10,9,7,.8);color:var(--gold2);z-index:2}
 .jv-lb-nav{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:rgba(10,9,7,.7);color:var(--gold2);z-index:2}
 .jv-lb-prev{left:8px}.jv-lb-next{right:8px}
@@ -221,6 +249,7 @@ export default function JavaneseElegantTheme({
   const [musicPlaying, setMusicPlaying] = useState(false);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const musicTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const audioElRef = useRef<HTMLAudioElement | null>(null);
 
   const primarySession = invitation.sessions[0];
   const targetDate = primarySession?.date ? `${primarySession.date}T${primarySession.time_start || "00:00"}:00` : "";
@@ -276,8 +305,21 @@ export default function JavaneseElegantTheme({
     }, 480);
   }
 
-  // ---------- ambient music (Web Audio, no copyrighted file) ----------
+  // ---------- musik: file asli (kalau diupload) atau nada ambient (fallback) ----------
   function toggleMusic() {
+    if (invitation.music_url) {
+      const el = audioElRef.current;
+      if (!el) return;
+      if (musicPlaying) {
+        el.pause();
+        setMusicPlaying(false);
+      } else {
+        el.play().catch(() => {});
+        setMusicPlaying(true);
+      }
+      return;
+    }
+
     if (!musicPlaying) {
       audioCtxRef.current = audioCtxRef.current || new (window.AudioContext || (window as any).webkitAudioContext)();
       const ctx = audioCtxRef.current;
@@ -428,6 +470,7 @@ export default function JavaneseElegantTheme({
       <button className={`jv-music ${musicPlaying ? "jv-playing" : ""}`} onClick={toggleMusic} aria-label="Putar musik">
         ♫
       </button>
+      {invitation.music_url && <audio ref={audioElRef} src={invitation.music_url} loop preload="none" />}
 
       <div className="jv-shell">
         {/* ---------- HERO ---------- */}
@@ -472,12 +515,20 @@ export default function JavaneseElegantTheme({
           <div className="jv-ornament jv-reveal" />
           <div className="jv-couple-grid">
             <div className="jv-person jv-reveal jv-frame-corners">
-              <div className="jv-avatar" />
+              <div className="jv-avatar">
+                {invitation.groom_photo_url && (
+                  <Image src={invitation.groom_photo_url} alt={invitation.groom_name} fill sizes="100px" style={{ objectFit: "cover" }} />
+                )}
+              </div>
               <h3>{invitation.groom_full_name || invitation.groom_name}</h3>
               {invitation.groom_parents && <p>Putra dari<br />{invitation.groom_parents}</p>}
             </div>
             <div className="jv-person jv-reveal jv-frame-corners">
-              <div className="jv-avatar" />
+              <div className="jv-avatar">
+                {invitation.bride_photo_url && (
+                  <Image src={invitation.bride_photo_url} alt={invitation.bride_name} fill sizes="100px" style={{ objectFit: "cover" }} />
+                )}
+              </div>
               <h3>{invitation.bride_full_name || invitation.bride_name}</h3>
               {invitation.bride_parents && <p>Putri dari<br />{invitation.bride_parents}</p>}
             </div>
@@ -516,11 +567,18 @@ export default function JavaneseElegantTheme({
               {invitation.gallery.map((url, i) => (
                 <div
                   key={i}
-                  className={`jv-photo jv-reveal ${i === 0 ? "jv-big" : i === 1 ? "jv-tall" : ""}`}
+                  className={`jv-photo jv-reveal ${i === 0 ? "jv-hero-shot" : "jv-mini"}`}
                   onClick={() => openLightbox(i)}
                   style={{ position: "relative" }}
                 >
-                  <Image src={url} alt={`Galeri ${i + 1}`} fill sizes="230px" style={{ objectFit: "cover" }} />
+                  <Image
+                    src={url}
+                    alt={`Galeri ${i + 1}`}
+                    fill
+                    sizes={i === 0 ? "420px" : "210px"}
+                    className="jv-photo-img"
+                    style={{ objectFit: "cover" }}
+                  />
                 </div>
               ))}
             </div>
@@ -704,8 +762,8 @@ export default function JavaneseElegantTheme({
       </nav>
 
       {/* ---------- LIGHTBOX ---------- */}
-      {lbOpen && (
-        <div className="jv-lightbox jv-show" onClick={() => setLbOpen(false)}>
+      {invitation.gallery.length > 0 && (
+        <div className={`jv-lightbox ${lbOpen ? "jv-show" : ""}`} onClick={() => setLbOpen(false)}>
           <div className="jv-lightbox-card" onClick={(e) => e.stopPropagation()}>
             <button className="jv-closebox" onClick={() => setLbOpen(false)} aria-label="Tutup">×</button>
             {invitation.gallery.length > 1 && (
@@ -715,8 +773,17 @@ export default function JavaneseElegantTheme({
               </>
             )}
             <div className="jv-lb-img-wrap">
-              <Image src={invitation.gallery[lbIndex]} alt="" fill sizes="400px" style={{ objectFit: "contain" }} />
+              <div key={lbIndex} className="jv-lb-fade">
+                <Image src={invitation.gallery[lbIndex]} alt="" fill sizes="400px" style={{ objectFit: "contain" }} />
+              </div>
             </div>
+            {invitation.gallery.length > 1 && (
+              <div className="jv-lb-dots">
+                {invitation.gallery.map((_, i) => (
+                  <span key={i} className={i === lbIndex ? "jv-dot-active" : ""} />
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}

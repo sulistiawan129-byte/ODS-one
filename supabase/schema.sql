@@ -346,3 +346,7 @@ grant select, insert on public.invitation_rsvps to anon;
 alter table public.invitation_rsvps add column if not exists guest_code text;
 alter table public.invitation_rsvps add column if not exists checked_in boolean not null default false;
 alter table public.invitation_rsvps add column if not exists checked_in_at timestamptz;
+
+-- ---------- FOTO MEMPELAI (upgrade invitations) ----------
+alter table public.invitations add column if not exists groom_photo_url text;
+alter table public.invitations add column if not exists bride_photo_url text;

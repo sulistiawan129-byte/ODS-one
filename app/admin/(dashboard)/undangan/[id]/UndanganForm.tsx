@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabaseBrowser } from "@/lib/supabaseBrowser";
 import ImageUploader from "@/components/admin/ImageUploader";
+import AudioUploader from "@/components/admin/AudioUploader";
 import { deleteMediaFile } from "@/lib/storage";
 import { themeCatalog } from "@/components/themes/registry";
 import {
@@ -26,6 +27,9 @@ export default function UndanganForm({ invitationId }: { invitationId: string })
   const [saved, setSaved] = useState(false);
   const [slugTouched, setSlugTouched] = useState(false);
   const [originalCover, setOriginalCover] = useState<string | null>(null);
+  const [originalGroomPhoto, setOriginalGroomPhoto] = useState<string | null>(null);
+  const [originalBridePhoto, setOriginalBridePhoto] = useState<string | null>(null);
+  const [originalMusic, setOriginalMusic] = useState<string | null>(null);
 
   useEffect(() => {
     if (isNew) return;
@@ -35,6 +39,9 @@ export default function UndanganForm({ invitationId }: { invitationId: string })
       if (data) {
         setForm(data as Invitation);
         setOriginalCover((data as Invitation).cover_photo_url);
+        setOriginalGroomPhoto((data as Invitation).groom_photo_url);
+        setOriginalBridePhoto((data as Invitation).bride_photo_url);
+        setOriginalMusic((data as Invitation).music_url);
         setSlugTouched(true);
       }
       setLoading(false);
@@ -95,6 +102,7 @@ export default function UndanganForm({ invitationId }: { invitationId: string })
 
   // ---- Gallery ----
   function addGalleryImage(url: string) {
+    if (form.gallery.length >= 5) return;
     update("gallery", [...form.gallery, url]);
   }
   function removeGalleryImage(i: number) {
@@ -132,7 +140,19 @@ export default function UndanganForm({ invitationId }: { invitationId: string })
     if (originalCover && originalCover !== form.cover_photo_url) {
       deleteMediaFile(originalCover);
     }
+    if (originalGroomPhoto && originalGroomPhoto !== form.groom_photo_url) {
+      deleteMediaFile(originalGroomPhoto);
+    }
+    if (originalBridePhoto && originalBridePhoto !== form.bride_photo_url) {
+      deleteMediaFile(originalBridePhoto);
+    }
+    if (originalMusic && originalMusic !== form.music_url) {
+      deleteMediaFile(originalMusic);
+    }
     setOriginalCover(form.cover_photo_url);
+    setOriginalGroomPhoto(form.groom_photo_url);
+    setOriginalBridePhoto(form.bride_photo_url);
+    setOriginalMusic(form.music_url);
     setSaved(true);
     setTimeout(() => setSaved(false), 2500);
   }
@@ -192,6 +212,24 @@ export default function UndanganForm({ invitationId }: { invitationId: string })
 
       {/* MEMPELAI */}
       <Section title="Mempelai">
+        <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <span className="mb-1.5 block text-sm text-text-dim">Foto Mempelai Pria</span>
+            <ImageUploader
+              currentUrl={form.groom_photo_url}
+              folder="invitations/groom"
+              onUploaded={(url) => update("groom_photo_url", url)}
+            />
+          </div>
+          <div>
+            <span className="mb-1.5 block text-sm text-text-dim">Foto Mempelai Wanita</span>
+            <ImageUploader
+              currentUrl={form.bride_photo_url}
+              folder="invitations/bride"
+              onUploaded={(url) => update("bride_photo_url", url)}
+            />
+          </div>
+        </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Nama Panggilan Mempelai Pria">
             <input required value={form.groom_name} onChange={(e) => update("groom_name", e.target.value)} className="input" />
@@ -214,6 +252,19 @@ export default function UndanganForm({ invitationId }: { invitationId: string })
         </div>
       </Section>
 
+      {/* MUSIK */}
+      <Section title="Musik Latar (opsional)">
+        <p className="mb-3 text-xs text-text-dim">
+          Kalau tidak diupload, undangan otomatis pakai nada ambient bawaan (aman hak cipta).
+          Upload di sini untuk pakai lagu pilihan sendiri.
+        </p>
+        <AudioUploader
+          currentUrl={form.music_url}
+          onUploaded={(url) => update("music_url", url)}
+          onRemoved={() => update("music_url", null)}
+        />
+      </Section>
+
       {/* COVER & GALERI */}
       <Section title="Foto Sampul & Galeri">
         <div className="mb-5">
@@ -221,7 +272,9 @@ export default function UndanganForm({ invitationId }: { invitationId: string })
           <ImageUploader currentUrl={form.cover_photo_url} folder="invitations/cover" onUploaded={(url) => update("cover_photo_url", url)} />
         </div>
         <div>
-          <span className="mb-1.5 block text-sm text-text-dim">Galeri Foto</span>
+          <span className="mb-1.5 block text-sm text-text-dim">
+            Galeri Foto <span className="text-text-dimmer">({form.gallery.length}/5)</span>
+          </span>
           <div className="mb-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
             {form.gallery.map((url, i) => (
               <div key={i} className="relative">
@@ -237,7 +290,13 @@ export default function UndanganForm({ invitationId }: { invitationId: string })
               </div>
             ))}
           </div>
-          <ImageUploader folder="invitations/gallery" onUploaded={addGalleryImage} />
+          {form.gallery.length < 5 ? (
+            <ImageUploader folder="invitations/gallery" onUploaded={addGalleryImage} />
+          ) : (
+            <p className="rounded-lg border border-dashed border-border-hi px-4 py-3 text-center text-xs text-text-dimmer">
+              Sudah mencapai maksimal 5 foto. Hapus salah satu untuk mengganti.
+            </p>
+          )}
         </div>
       </Section>
 

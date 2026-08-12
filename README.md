@@ -10,10 +10,10 @@ otomatis via **Gmail**, siap deploy ke **Vercel** lewat **GitHub**.
 - 6 halaman publik: Beranda, Produk, Layanan, Galeri, Form Pemesanan, Kontak
 - **Sistem Produksi Undangan Digital** di `/admin/undangan` — tim bisa
   bikin undangan digital (tema Elegan Jawa dengan efek buka amplop, musik
-  ambient, galeri lightbox, countdown, dan guest pass QR code), tiap
-  undangan dapat link publik sendiri (`/u/nama-slug`), lengkap dengan
-  RSVP, buku tamu, cek-in tamu via kode QR, dan generator broadcast
-  WhatsApp personal per tamu
+  latar bisa diupload sendiri, foto mempelai, galeri lightbox, countdown,
+  dan guest pass QR code), tiap undangan dapat link publik sendiri
+  (`/u/nama-slug`), lengkap dengan RSVP, buku tamu, cek-in tamu via kode
+  QR, dan generator broadcast WhatsApp personal per tamu
 - **Admin Dashboard** di `/admin` — login, lalu kelola Produk, Layanan,
   Galeri (upload foto), Pesanan masuk, Pesan Kontak, dan Pengaturan
   (nama situs, WhatsApp, email, alamat) — semua tersinkron langsung ke
@@ -176,8 +176,10 @@ kali halaman dibuka.
 ## 9. Cara Bikin Undangan Digital
 
 1. Buka `/admin/undangan` → **Buat Undangan Baru**.
-2. Isi data mempelai, waktu &amp; tempat acara, foto sampul &amp; galeri,
-   kisah cinta (opsional), dan info amplop digital (opsional).
+2. Isi data mempelai (termasuk foto masing-masing), waktu &amp; tempat
+   acara, foto sampul &amp; galeri, musik latar (upload file sendiri, atau
+   biarkan kosong untuk pakai nada ambient otomatis), kisah cinta
+   (opsional), dan info amplop digital (opsional).
 3. Link undangan (slug) otomatis dibuat dari nama mempelai — bisa diedit
    manual kalau mau alamat yang lebih pendek.
 4. Simpan → centang **Publikasikan** → undangan langsung bisa diakses di

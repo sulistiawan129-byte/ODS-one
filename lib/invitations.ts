@@ -30,9 +30,11 @@ export type Invitation = {
   groom_name: string;
   groom_full_name: string | null;
   groom_parents: string | null;
+  groom_photo_url: string | null;
   bride_name: string;
   bride_full_name: string | null;
   bride_parents: string | null;
+  bride_photo_url: string | null;
 
   accent_color: string;
   cover_photo_url: string | null;
@@ -76,9 +78,11 @@ export const emptyInvitation: Omit<Invitation, "id" | "created_at" | "updated_at
   groom_name: "",
   groom_full_name: "",
   groom_parents: "",
+  groom_photo_url: null,
   bride_name: "",
   bride_full_name: "",
   bride_parents: "",
+  bride_photo_url: null,
   accent_color: "#B8860B",
   cover_photo_url: null,
   gallery: [],
